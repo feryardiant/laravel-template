@@ -28,6 +28,7 @@ final class ApprovalRepository
             ->forOrganization($organization)
             ->with(['requester', 'approver'])
             ->latest()
+            ->orderByDesc('id')
             ->paginate($perPage);
     }
 

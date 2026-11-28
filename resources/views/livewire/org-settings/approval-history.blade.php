@@ -4,7 +4,7 @@
         :subheading="__('Every approval request made in this organization')"
         width="max-w-none"
     >
-        @if ($this->approvals->isEmpty())
+        @if ($this->approvals->total() === 0)
             <flux:text>{{ __('No approval requests yet.') }}</flux:text>
         @else
             <div class="divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 dark:divide-white/10 dark:border-white/10">

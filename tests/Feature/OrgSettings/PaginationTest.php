@@ -44,6 +44,9 @@ it('paginates the approval history', function () {
     $component->call('gotoPage', 2);
 
     expect($component->instance()->approvals->count())->toBe(5);
+
+    $component->call('gotoPage', 3)
+        ->assertDontSee(__('No approval requests yet.'));
 });
 
 it('paginates the subsidiary tree', function () {
@@ -67,4 +70,7 @@ it('paginates the subsidiary tree', function () {
     $component->call('gotoPage', 2);
 
     expect($component->instance()->subsidiaries->count())->toBe(10);
+
+    $component->call('gotoPage', 3)
+        ->assertDontSee(__('This organization has no subsidiaries.'));
 });

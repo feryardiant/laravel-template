@@ -85,7 +85,12 @@ describe('Query plans', function (): void {
         $bench = $this->bench();
         $sql = $this->capture(fn () => app(ApprovalRepository::class)->getForOrganization($bench));
 
-        $this->explain('approval history', $sql[0] ?? '');
+        // `paginate()` runs the count first; the bounded page fetch is the query with a limit.
+        $page = collect($sql)->first(fn (string $query): bool => str_contains(strtolower($query), 'limit'));
+
+        if ($page !== null) {
+            $this->explain('approval history', $page);
+        }
     })->group('query-read');
 
     it('explains the subsidiary tree', function (): void {
