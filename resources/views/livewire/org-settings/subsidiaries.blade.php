@@ -12,7 +12,7 @@
             @endif
         </x-slot>
 
-        @if ($this->subsidiaries->isEmpty())
+        @if ($this->subsidiaries->total() === 0)
             <flux:text>{{ __('This organization has no subsidiaries.') }}</flux:text>
         @else
             <div class="divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 dark:divide-white/10 dark:border-white/10">
@@ -75,6 +75,8 @@
                     </div>
                 @endforeach
             </div>
+
+            <flux:pagination :paginator="$this->subsidiaries" />
         @endif
     </x-org-settings.layout>
 
