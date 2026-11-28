@@ -781,7 +781,7 @@ test('saving a member keeps a contact detail saved by another session', function
 
     $form->set('name', 'Renamed Member')->call('update')->assertHasNoErrors();
 
-    expect($member->person->fresh()?->contactDetailValue(ContactDetailType::Email))->toBe('newer@example.test');
+    expect($member->person->fresh()?->contact_email)->toBe('newer@example.test');
 });
 
 test('clearing a member contact detail deletes it', function () {
@@ -800,7 +800,7 @@ test('clearing a member contact detail deletes it', function () {
         ->call('update')
         ->assertHasNoErrors();
 
-    expect($member->person->fresh()?->contactDetailValue(ContactDetailType::Email))->toBeNull();
+    expect($member->person->fresh()?->contact_email)->toBeNull();
 });
 
 test('contact details stay editable when the profile is managed elsewhere', function () {
@@ -819,7 +819,8 @@ test('contact details stay editable when the profile is managed elsewhere', func
 
     $person = $member->person->fresh();
 
-    expect($person?->contactDetailValue(ContactDetailType::Email))->toBe('reach@example.test')
-        ->and($person?->contactDetailValue(ContactDetailType::Phone))->toBe('0812 3456')
-        ->and($person?->name)->toBe($member->name);
+    expect($person)
+        ->contact_email->toBe('reach@example.test')
+        ->contact_phone->toBe('0812 3456')
+        ->name->toBe($member->name);
 });

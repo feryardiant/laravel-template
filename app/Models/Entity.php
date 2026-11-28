@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\ContactDetailType;
 use Illuminate\Database\Eloquent\Attributes\RouteKey;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
@@ -19,6 +20,8 @@ use Illuminate\Support\Str;
  * @property ?int $owner_organization_id
  * @property string $uuid
  * @property-read ?Organization $ownerOrganization
+ * @property-read ?string $contact_email
+ * @property-read ?string $contact_phone
  */
 #[RouteKey('uuid')]
 abstract class Entity extends Model
@@ -66,6 +69,34 @@ abstract class Entity extends Model
     }
 
     /**
+     * @return Attribute<?string, never>
+     */
+    protected function contactEmail(): Attribute
+    {
+        return Attribute::get(
+            fn (): ?string => $this->contactDetailValue(ContactDetailType::Email)
+        );
+    }
+
+    /**
+     * @return Attribute<?string, never>
+     */
+    protected function contactPhone(): Attribute
+    {
+        return Attribute::get(
+            fn (): ?string => $this->contactDetailValue(ContactDetailType::Phone)
+        );
+    }
+
+    /**
+     * Determine whether the given organization owns this entity's profile.
+     */
+    public function isOwnedBy(?Organization $organization): bool
+    {
+        return $organization !== null && $this->owner_organization_id === $organization->getKey();
+    }
+
+    /**
      * Read a single communication record for display.
      */
     public function contactDetailValue(ContactDetailType $type): ?string
@@ -75,13 +106,5 @@ abstract class Entity extends Model
         $value = $this->contactDetails->firstWhere('type', $type)?->value;
 
         return \is_string($value) ? $value : null;
-    }
-
-    /**
-     * Determine whether the given organization owns this entity's profile.
-     */
-    public function isOwnedBy(?Organization $organization): bool
-    {
-        return $organization !== null && $this->owner_organization_id === $organization->getKey();
     }
 }

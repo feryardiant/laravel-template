@@ -40,7 +40,7 @@ it('updates the organization profile and contact details', function () {
 
     expect($result['organization']->name)->toBe('New Name')
         ->and((string) $result['organization']->summary)->toBe('')
-        ->and($result['organization']->contactDetailValue(ContactDetailType::Email))->toBe('hello@acme.test')
+        ->and($result['organization']->contact_email)->toBe('hello@acme.test')
         ->and($result['logo_removal_failed'])->toBeFalse();
 
     Event::assertDispatched(

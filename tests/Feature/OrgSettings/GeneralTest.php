@@ -288,7 +288,7 @@ it('saving the organization profile keeps contact details saved by another sessi
 
     $component->set('summary', 'Updated summary')->call('update')->assertHasNoErrors();
 
-    expect($organization->fresh()->contactDetailValue(ContactDetailType::Email))->toBe('newer@acme.test');
+    expect($organization->fresh()->contact_email)->toBe('newer@acme.test');
 });
 
 it('updates the organization contact details', function () {
@@ -302,8 +302,9 @@ it('updates the organization contact details', function () {
         ->call('update')
         ->assertHasNoErrors();
 
-    expect($organization->fresh()->contactDetailValue(ContactDetailType::Email))->toBe('hello@acme.test')
-        ->and($organization->fresh()->contactDetailValue(ContactDetailType::Phone))->toBe('0812 3456');
+    expect($organization->fresh())
+        ->contact_email->toBe('hello@acme.test')
+        ->contact_phone->toBe('0812 3456');
 });
 
 it('a demoted manager cannot refresh the organization settings form', function () {

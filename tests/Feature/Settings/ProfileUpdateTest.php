@@ -372,7 +372,7 @@ test('a stale profile save still succeeds when the opening handle is taken', fun
     $component->set('contactPhone', '0899 777')->call('updateProfileInformation')->assertHasNoErrors();
 
     expect($user->fresh()->handle)->toBe('newerhandle')
-        ->and($user->fresh()->person?->contactDetailValue(ContactDetailType::Phone))->toBe('0899 777');
+        ->and($user->fresh()->person?->contact_phone)->toBe('0899 777');
 });
 
 test('a failed profile save removes the staged avatar', function () {
@@ -398,7 +398,7 @@ test('a failed profile save removes the staged avatar', function () {
 
     expect($thrown)->toBeTrue()
         ->and(Storage::disk()->allFiles('avatars'))->toBe([])
-        ->and($user->fresh()?->person?->contactDetailValue(ContactDetailType::Phone))->toBeNull();
+        ->and($user->fresh()?->person?->contact_phone)->toBeNull();
 });
 
 test('a failed profile update keeps the previous avatar', function () {
@@ -517,7 +517,7 @@ test('saving the profile keeps a contact detail saved by another session', funct
 
     $component->set('handle', 'newhandle')->call('updateProfileInformation')->assertHasNoErrors();
 
-    expect($user->fresh()?->person?->contactDetailValue(ContactDetailType::Phone))->toBe('0899 000');
+    expect($user->fresh()?->person?->contact_phone)->toBe('0899 000');
 });
 
 test('contact details are stored without changing the login email', function () {
@@ -531,7 +531,7 @@ test('contact details are stored without changing the login email', function () 
 
     $person = $user->fresh()?->person;
 
-    expect($person?->contactDetailValue(ContactDetailType::Email))->toBe('reach@example.test')
-        ->and($person?->contactDetailValue(ContactDetailType::Phone))->toBe('0812 3456')
+    expect($person?->contact_email)->toBe('reach@example.test')
+        ->and($person?->contact_phone)->toBe('0812 3456')
         ->and($user->fresh()?->email)->toBe('login@example.test');
 });

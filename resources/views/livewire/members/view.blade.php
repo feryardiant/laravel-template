@@ -1,6 +1,6 @@
 <x-page>
     <x-slot:leading>
-        <flux:avatar :initials="$person->initials()" :src="$person->photo_url" size="lg" />
+        <flux:avatar :name="$person->name" :src="$person->photo_url" size="lg" />
     </x-slot:leading>
 
     <x-slot:heading>
@@ -89,12 +89,12 @@
 
                     <div>
                         <flux:text>{{ __('Contact email') }}</flux:text>
-                        <flux:heading class="break-words">{{ $contactEmail ?: '—' }}</flux:heading>
+                        <flux:heading class="break-words">{{ $person->contact_email ?: '—' }}</flux:heading>
                     </div>
 
                     <div>
                         <flux:text>{{ __('Contact phone') }}</flux:text>
-                        <flux:heading class="break-words">{{ $contactPhone ?? '—' }}</flux:heading>
+                        <flux:heading class="break-words">{{ $person->contact_phone ?? '—' }}</flux:heading>
                     </div>
 
                     <div>
@@ -116,7 +116,7 @@
                 </flux:card.body>
             </flux:card>
 
-            @php($address = $person->addresses()->first())
+            @php($address = $person->addresses->first())
 
             @if ($address !== null)
                 <x-address-summary :address="$address" />

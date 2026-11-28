@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\ContactDetailType;
 use App\Enums\Role;
 use App\Livewire\Members\Form;
 use App\Models\Organization;
@@ -197,7 +196,8 @@ test('an admin can add a member with contact details', function () {
 
     $person = Person::query()->where('name', 'Contactable Member')->firstOrFail();
 
-    expect($person->user_id)->toBeNull()
-        ->and($person->contactDetailValue(ContactDetailType::Email))->toBe('reach@example.test')
-        ->and($person->contactDetailValue(ContactDetailType::Phone))->toBe('0812 3456');
+    expect($person)
+        ->user_id->toBeNull()
+        ->contact_email->toBe('reach@example.test')
+        ->contact_phone->toBe('0812 3456');
 });

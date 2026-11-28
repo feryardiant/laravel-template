@@ -50,7 +50,7 @@ it('updates the member profile, details, and role', function () {
 
     expect($result['person']->name)->toBe('Renamed Member')
         ->and($result['person']->roleIn($organization))->toBe(Role::Admin)
-        ->and($result['person']->contactDetailValue(ContactDetailType::Email))->toBe('member@example.com')
+        ->and($result['person']->contact_email)->toBe('member@example.com')
         ->and($result['email_changed'])->toBeFalse()
         ->and($result['credential_created'])->toBeFalse();
 });

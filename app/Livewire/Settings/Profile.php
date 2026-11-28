@@ -93,8 +93,8 @@ class Profile extends Component
         $this->handle = $user->handle;
         $this->email = $user->email;
         $this->summary = (string) $person->summary;
-        $this->contactEmail = (string) $person->contactDetailValue(ContactDetailType::Email);
-        $this->contactPhone = (string) $person->contactDetailValue(ContactDetailType::Phone);
+        $this->contactEmail = (string) $person->contact_email;
+        $this->contactPhone = (string) $person->contact_phone;
         $this->gender = $person->gender?->value;
         $this->avatarUrl = $person->getRawOriginal('photo_url');
         $this->originalDetails = $this->contactDetailValues();

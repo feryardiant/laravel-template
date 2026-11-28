@@ -408,10 +408,10 @@ test('creating a contact stores the entity and contact person records', function
     $contact = Organization::query()->where('name', 'Acme Contact')->firstOrFail();
     $contactPerson = $contact->primaryContact;
 
-    expect($contact->contactDetailValue(ContactDetailType::Email))->toBe('sales@acme.test')
-        ->and($contact->contactDetailValue(ContactDetailType::Phone))->toBe('+62 812 3456')
-        ->and($contactPerson?->contactDetailValue(ContactDetailType::Email))->toBe('nara@acme.test')
-        ->and($contactPerson?->contactDetailValue(ContactDetailType::Phone))->toBe('0812 000')
+    expect($contact->contact_email)->toBe('sales@acme.test')
+        ->and($contact->contact_phone)->toBe('+62 812 3456')
+        ->and($contactPerson?->contact_email)->toBe('nara@acme.test')
+        ->and($contactPerson?->contact_phone)->toBe('0812 000')
         ->and($contactPerson?->user_id)->toBeNull();
 });
 
@@ -464,5 +464,5 @@ test('the contact phone accepts 32 characters and rejects 33', function () {
 
     $person = Person::query()->where('name', 'Long Phone')->firstOrFail();
 
-    expect($person->contactDetailValue(ContactDetailType::Phone))->toHaveLength(32);
+    expect($person->contact_phone)->toHaveLength(32);
 });

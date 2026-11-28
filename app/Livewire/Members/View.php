@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Livewire\Members;
 
-use App\Enums\ContactDetailType;
 use App\Enums\Role;
 use App\Livewire\Concerns\HasCurrentOrganization;
 use App\Models\OrganizationRelationshipPeriod;
@@ -34,7 +33,7 @@ class View extends Component
     {
         $organization = $this->requireOrganization();
 
-        $member = app(MembershipRepository::class)->findInOrganization($organization, $person->getKey(), ['user']);
+        $member = app(MembershipRepository::class)->findInOrganization($organization, $person->getKey(), ['user', 'addresses']);
 
         abort_if($member === null, 404);
 
@@ -64,8 +63,6 @@ class View extends Component
             'organization' => $organization,
             'role' => $role,
             'joinedAt' => $joinedAt,
-            'contactEmail' => $member->contactDetailValue(ContactDetailType::Email),
-            'contactPhone' => $member->contactDetailValue(ContactDetailType::Phone),
             'canManage' => $canManage,
         ])->title(__('Member profile'));
     }

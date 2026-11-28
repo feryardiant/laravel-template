@@ -532,8 +532,8 @@ test('a shared contact still lets another tenant change its email and phone', fu
         ->call('save')
         ->assertHasNoErrors();
 
-    expect($contact->fresh()?->contactDetailValue(ContactDetailType::Email))->toBe('new@acme.test')
-        ->and($contact->fresh()?->contactDetailValue(ContactDetailType::Phone))->toBe('0812');
+    expect($contact->fresh()?->contact_email)->toBe('new@acme.test')
+        ->and($contact->fresh()?->contact_phone)->toBe('0812');
 });
 
 test('a stale reuse reference cannot skip contact detail validation on edit', function () {
@@ -575,7 +575,7 @@ test('saving an unrelated field keeps a contact detail saved by another session'
 
     $form->set('code', 'STALE-1')->call('save')->assertHasNoErrors();
 
-    expect($contact->fresh()?->contactDetailValue(ContactDetailType::Email))->toBe('newer@acme.test')
+    expect($contact->fresh()?->contact_email)->toBe('newer@acme.test')
         ->and(OrganizationRelationship::query()->whereKey($relationshipId)->value('code'))->toBe('STALE-1');
 });
 
@@ -654,7 +654,7 @@ test('editing an organization contact works when the contact person is deleted',
         ->call('save')
         ->assertHasNoErrors();
 
-    expect($contact->primaryContact?->contactDetailValue(ContactDetailType::Email))->toBe('kept@acme.test');
+    expect($contact->primaryContact?->contact_email)->toBe('kept@acme.test');
 });
 
 test('a stale finish date cannot invert the relationship dates', function () {
@@ -748,8 +748,8 @@ test('an organization contact person email and phone are editable and clearable'
         ->assertHasNoErrors();
 
     /** @disregard P1006 */
-    expect($contactPerson?->fresh()?->contactDetailValue(ContactDetailType::Email))->toBe('person@acme.test')
-        ->and($contactPerson?->fresh()?->contactDetailValue(ContactDetailType::Phone))->toBe('0812 444')
+    expect($contactPerson?->fresh()?->contact_email)->toBe('person@acme.test')
+        ->and($contactPerson?->fresh()?->contact_phone)->toBe('0812 444')
         ->and(AuditLog::query()->where('event', AuditEvent::ContactUpdated)->sole()->changes?->toArray())
         ->toBe((new ContactUpdatedPayload(['contact_email', 'contact_phone']))->toArray());
 
@@ -758,8 +758,8 @@ test('an organization contact person email and phone are editable and clearable'
         ->call('save')
         ->assertHasNoErrors();
 
-    expect($contactPerson?->fresh()?->contactDetailValue(ContactDetailType::Email))->toBeNull()
-        ->and($contactPerson?->fresh()?->contactDetailValue(ContactDetailType::Phone))->toBeNull();
+    expect($contactPerson?->fresh()?->contact_email)->toBeNull()
+        ->and($contactPerson?->fresh()?->contact_phone)->toBeNull();
 });
 
 test('clearing a contact record deletes it', function () {
@@ -776,7 +776,7 @@ test('clearing a contact record deletes it', function () {
         ->call('save')
         ->assertHasNoErrors();
 
-    expect($contact->fresh()?->contactDetailValue(ContactDetailType::Email))->toBeNull()
+    expect($contact->fresh()?->contact_email)->toBeNull()
         ->and(ContactDetail::query()->count())->toBe(0);
 });
 

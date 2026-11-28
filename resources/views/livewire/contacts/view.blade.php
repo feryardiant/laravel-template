@@ -83,12 +83,12 @@
 
                     <div>
                         <flux:text>{{ __('Email') }}</flux:text>
-                        <flux:heading class="break-words">{{ $contactEmail ?: '—' }}</flux:heading>
+                        <flux:heading class="break-words">{{ $stakeholder->contact_email ?: '—' }}</flux:heading>
                     </div>
 
                     <div>
                         <flux:text>{{ __('Phone') }}</flux:text>
-                        <flux:heading class="break-words">{{ $contactPhone ?? '—' }}</flux:heading>
+                        <flux:heading class="break-words">{{ $stakeholder->contact_phone ?? '—' }}</flux:heading>
                     </div>
                 </flux:card.body>
             </flux:card>
@@ -127,12 +127,12 @@
 
                         <div>
                             <flux:text>{{ __('Email') }}</flux:text>
-                            <flux:heading class="break-words">{{ $contactPersonEmail ?: '—' }}</flux:heading>
+                            <flux:heading class="break-words">{{ $contactPerson?->contact_email ?: '—' }}</flux:heading>
                         </div>
 
                         <div>
                             <flux:text>{{ __('Phone') }}</flux:text>
-                            <flux:heading class="break-words">{{ $contactPersonPhone ?? '—' }}</flux:heading>
+                            <flux:heading class="break-words">{{ $contactPerson?->contact_phone ?? '—' }}</flux:heading>
                         </div>
                     </flux:card.body>
                 </flux:card>

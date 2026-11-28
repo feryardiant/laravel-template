@@ -7,7 +7,6 @@ namespace App\Livewire\Contacts;
 use App\Actions\Contacts\CreateContact;
 use App\Actions\Contacts\UpdateContact;
 use App\Concerns\ProfileValidationRules;
-use App\Enums\ContactDetailType;
 use App\Enums\Feature;
 use App\Enums\Gender;
 use App\Enums\OrganizationRelationshipType;
@@ -524,8 +523,8 @@ class Form extends Component
         $this->finishDate = $contact->finish_date?->format('Y-m-d');
         $this->photo = null;
         $this->photoUrl = $stakeholder->getRawOriginal($stakeholder instanceof Organization ? 'logo_url' : 'photo_url');
-        $this->contactEmail = (string) $stakeholder->contactDetailValue(ContactDetailType::Email);
-        $this->contactPhone = (string) $stakeholder->contactDetailValue(ContactDetailType::Phone);
+        $this->contactEmail = (string) $stakeholder->contact_email;
+        $this->contactPhone = (string) $stakeholder->contact_phone;
         $this->selectedEntity = null;
         $this->reusedType = null;
         $this->reusedName = null;
@@ -544,8 +543,8 @@ class Form extends Component
             $this->contactName = (string) $contactPerson?->name;
             $this->contactGender = $contactPerson?->gender?->value;
             $this->contactSummary = (string) $contactPerson?->summary;
-            $this->contactPersonEmail = (string) $contactPerson?->contactDetailValue(ContactDetailType::Email);
-            $this->contactPersonPhone = (string) $contactPerson?->contactDetailValue(ContactDetailType::Phone);
+            $this->contactPersonEmail = (string) $contactPerson?->contact_email;
+            $this->contactPersonPhone = (string) $contactPerson?->contact_phone;
         }
 
         $this->originalDetails = $this->contactDetailValues();

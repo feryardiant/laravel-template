@@ -81,8 +81,8 @@ class General extends Component
 
         $this->name = $organization->name;
         $this->summary = (string) $organization->summary;
-        $this->contactEmail = (string) $organization->contactDetailValue(ContactDetailType::Email);
-        $this->contactPhone = (string) $organization->contactDetailValue(ContactDetailType::Phone);
+        $this->contactEmail = (string) $organization->contact_email;
+        $this->contactPhone = (string) $organization->contact_phone;
         $this->logoUrl = $organization->getRawOriginal('logo_url');
         $this->fillAddress($organization->address()->first());
         $this->originalDetails = $this->contactDetailValues();

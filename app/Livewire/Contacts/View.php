@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Livewire\Contacts;
 
-use App\Enums\ContactDetailType;
 use App\Enums\Feature;
 use App\Livewire\Concerns\HasCurrentOrganization;
 use App\Models\Organization;
@@ -56,10 +55,6 @@ class View extends Component
             'stakeholder' => $stakeholder,
             'isOrganization' => $this->contact->is_organization,
             'contactPerson' => $contactPerson,
-            'contactEmail' => $stakeholder->contactDetailValue(ContactDetailType::Email),
-            'contactPhone' => $stakeholder->contactDetailValue(ContactDetailType::Phone),
-            'contactPersonEmail' => $contactPerson?->contactDetailValue(ContactDetailType::Email),
-            'contactPersonPhone' => $contactPerson?->contactDetailValue(ContactDetailType::Phone),
             'showGender' => Feature::ContactGender->enabled($this->currentOrganization()),
         ])->title(__('Contact details'));
     }

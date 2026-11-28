@@ -385,8 +385,8 @@ class Form extends Component
         $this->hasCredential = $person->user_id !== null;
         $this->createCredential = false;
         $this->email = $person->user_id === null ? '' : $person->user->email;
-        $this->contactEmail = (string) $person->contactDetailValue(ContactDetailType::Email);
-        $this->contactPhone = (string) $person->contactDetailValue(ContactDetailType::Phone);
+        $this->contactEmail = (string) $person->contact_email;
+        $this->contactPhone = (string) $person->contact_phone;
         $this->gender = $person->gender?->value;
         $membership = $person->membershipIn($this->requireOrganization());
         $storedRole = $membership?->role;
