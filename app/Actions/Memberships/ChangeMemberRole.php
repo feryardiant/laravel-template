@@ -67,7 +67,8 @@ final class ChangeMemberRole
 
             $currentRole = $relationship?->role;
 
-            if ($currentRole === null || $currentRole === $newRole) {
+            // A transfer may have promoted the target after the caller checked.
+            if ($currentRole === null || $currentRole->isOwner() || $currentRole === $newRole) {
                 return false;
             }
 

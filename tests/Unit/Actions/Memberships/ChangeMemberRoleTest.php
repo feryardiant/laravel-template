@@ -33,6 +33,24 @@ it('refuses to assign the owner role directly', function () {
     Event::assertNotDispatched(MemberRoleChanged::class);
 });
 
+it('does not demote a member who became an owner after the role check', function () {
+    Event::fake([MemberRoleChanged::class]);
+
+    $organization = Organization::factory()->create();
+    $admin = User::factory()->asMemberOf($organization, Role::Admin)->create();
+    $target = User::factory()->asMemberOf($organization, Role::Member)->create();
+
+    // The caller's authorization saw Member; an ownership transfer lands now.
+    $organization->members()->updateExistingPivot($target->person->getKey(), ['role' => Role::Owner]);
+
+    expect(app(ChangeMemberRole::class)->setRole($organization, $target->person, Role::Admin, $admin))
+        ->toBeFalse()
+        ->and($target->person->fresh()->roleIn($organization))->toBe(Role::Owner)
+        ->and($organization->activeOwnerCount())->toBe(1);
+
+    Event::assertNotDispatched(MemberRoleChanged::class);
+});
+
 it('links the role audit to the member period when another relationship is open', function () {
     $organization = Organization::factory()->create();
     $actor = User::factory()->asMemberOf($organization, Role::Owner)->create();
