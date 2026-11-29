@@ -55,7 +55,7 @@
             clearable
             with-presets
             presets="today yesterday thisWeek last7Days thisMonth yearToDate allTime"
-            :min="now()->startOfYear()->format('Y-m-d')"
+            min="2026-01-01"
         />
 
         <p class="text-sm text-zinc-500 dark:text-zinc-400">
@@ -90,6 +90,7 @@
             label="Unavailable preset"
             with-presets
             presets="today yesterday"
+            :today="now()->toDateString()"
             :unavailable="[now()->subDay()->format('Y-m-d')]"
         />
     </section>
@@ -100,6 +101,7 @@
             label="Empty presets"
             with-presets
             presets="today yesterday"
+            :today="now()->toDateString()"
             :unavailable="[now()->format('Y-m-d'), now()->subDay()->format('Y-m-d')]"
         />
     </section>
@@ -110,6 +112,7 @@
             label="All time without min"
             with-presets
             presets="allTime today"
+            :today="now()->toDateString()"
             :unavailable="[now()->format('Y-m-d')]"
         />
     </section>

@@ -388,11 +388,8 @@ it('navigates to today and respects open-to', function () {
         (() => {
             const root = document.querySelector('[data-ui-demo=calendar-open-to]');
             const first = root.querySelector('td[data-date]:not([data-outside])');
-            const now = new Date();
-            const expected = new Date(Date.UTC(now.getFullYear(), now.getMonth() + 1, 1));
-            const prefix = expected.getUTCFullYear() + '-' + String(expected.getUTCMonth() + 1).padStart(2, '0');
 
-            return first !== null && first.dataset.date.startsWith(prefix);
+            return first !== null && first.dataset.date === '2026-03-01';
         })()
         JS);
 
@@ -820,7 +817,7 @@ it('limits year options to the calendar bounds', function () {
                 const root = document.querySelector('[data-ui-demo=calendar-constrained] [data-ui-calendar]');
                 const years = [...root.querySelector('[data-ui-heading] select').options].map((option) => Number(option.value));
 
-                return years.length === 1 && years[0] === new Date().getFullYear();
+                return years.length === 1 && years[0] === 2026;
             })()
             JS);
 });

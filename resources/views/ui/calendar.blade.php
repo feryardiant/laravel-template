@@ -61,9 +61,10 @@
     <section data-ui-demo="calendar-constrained" class="flex flex-col gap-3">
         <x-ui.calendar
             label="Constrained"
-            min="today"
-            :max="now()->addDays(20)->format('Y-m-d')"
-            :unavailable="[now()->addDays(2)->format('Y-m-d')]"
+            open-to="2026-02-01"
+            min="2026-02-08"
+            max="2026-02-21"
+            unavailable="2026-02-15"
             start-day="1"
             fixed-weeks
         />
@@ -75,8 +76,8 @@
 
     <section data-ui-demo="calendar-open-to" class="flex flex-col gap-3">
         <x-ui.calendar
-            label="Open to next month"
-            :open-to="now()->addMonth()->startOfMonth()->format('Y-m-d')"
+            label="Open to a month"
+            open-to="2026-03-01"
         />
     </section>
 
@@ -136,7 +137,7 @@
         <x-ui.calendar
             mode="range"
             label="Long range"
-            :unavailable="[now()->addMonths(6)->format('Y-m-d')]"
+            unavailable="2027-05-15"
         />
     </section>
 
