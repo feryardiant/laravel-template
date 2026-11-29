@@ -146,7 +146,7 @@ test('bulk deletion deduplicates the selected ids', function () {
         contactRelationshipId($organization, $second),
     ];
 
-    expect(app(DeleteContact::class)->handleBulk($organization, [...$ids, ...$ids]))->toBe(2);
+    expect(app(DeleteContact::class)->handleMany($organization, [...$ids, ...$ids]))->toBe(2);
     expect(OrganizationRelationship::query()->whereKey($ids)->exists())->toBeFalse();
 });
 
@@ -241,7 +241,7 @@ test('bulk deletion rolls back when one contact cannot be resolved', function ()
     $contact = contactIndividual($organization, ['name' => 'Rollback Contact']);
     $relationshipId = contactRelationshipId($organization, $contact);
 
-    expect(fn () => app(DeleteContact::class)->handleBulk($organization, [$relationshipId, 999999]))
+    expect(fn () => app(DeleteContact::class)->handleMany($organization, [$relationshipId, 999999]))
         ->toThrow(ModelNotFoundException::class);
 
     expect(OrganizationRelationship::query()->find($relationshipId))->not->toBeNull();

@@ -63,7 +63,7 @@ class DeleteContactsModal extends Component
         }
 
         try {
-            $count = $deleteContacts->handleBulk($organization, $this->ids, Auth::user());
+            $count = $deleteContacts->handleMany($organization, $this->ids, actor: Auth::user());
         } catch (Throwable $exception) {
             report($exception);
 
