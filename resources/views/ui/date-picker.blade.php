@@ -1,3 +1,5 @@
+@php($today = now())
+
 <div class="flex flex-col gap-8">
     <div class="flex flex-col gap-2">
         <h1 data-ui-outside class="text-2xl font-semibold">Date picker</h1>
@@ -90,8 +92,8 @@
             label="Unavailable preset"
             with-presets
             presets="today yesterday"
-            :today="now()->toDateString()"
-            :unavailable="[now()->subDay()->format('Y-m-d')]"
+            :today="$today->toDateString()"
+            :unavailable="[$today->copy()->subDay()->format('Y-m-d')]"
         />
     </section>
 
@@ -101,8 +103,8 @@
             label="Empty presets"
             with-presets
             presets="today yesterday"
-            :today="now()->toDateString()"
-            :unavailable="[now()->format('Y-m-d'), now()->subDay()->format('Y-m-d')]"
+            :today="$today->toDateString()"
+            :unavailable="[$today->format('Y-m-d'), $today->copy()->subDay()->format('Y-m-d')]"
         />
     </section>
 
@@ -112,8 +114,8 @@
             label="All time without min"
             with-presets
             presets="allTime today"
-            :today="now()->toDateString()"
-            :unavailable="[now()->format('Y-m-d')]"
+            :today="$today->toDateString()"
+            :unavailable="[$today->format('Y-m-d')]"
         />
     </section>
 

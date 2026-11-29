@@ -32,7 +32,7 @@
             months="2"
             min-range="2"
             max-range="10"
-            :unavailable="[now()->startOfMonth()->addDays(4)->format('Y-m-d')]"
+            :unavailable="['2026-02-09']"
         />
 
         <p class="text-sm text-zinc-500 dark:text-zinc-400">
