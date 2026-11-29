@@ -34,13 +34,16 @@ class Calendar extends Component
 
     public function mount(): void
     {
-        $this->date = now()->format('Y-m-d');
-        $this->carbonDate = now();
-        $this->typedRange = new DateRange(now()->startOfMonth(), now()->startOfMonth()->addDays(4));
+        $this->date = '2026-02-10';
+        $this->carbonDate = CarbonImmutable::parse('2026-02-10');
+        $this->typedRange = new DateRange(
+            CarbonImmutable::parse('2026-02-01'),
+            CarbonImmutable::parse('2026-02-05'),
+        );
         $this->dates = [];
         $this->range = [
-            'start' => now()->startOfMonth()->format('Y-m-d'),
-            'end' => now()->startOfMonth()->addDays(4)->format('Y-m-d'),
+            'start' => '2026-02-01',
+            'end' => '2026-02-05',
         ];
     }
 
@@ -50,10 +53,10 @@ class Calendar extends Component
     }
 
     /**
-     * Move the single-date demo five days ahead of today.
+     * Move the single-date demo five days ahead of its selected date.
      */
     public function moveSingleDate(): void
     {
-        $this->date = now()->addDays(5)->format('Y-m-d');
+        $this->date = CarbonImmutable::parse((string) $this->date)->addDays(5)->format('Y-m-d');
     }
 }

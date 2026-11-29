@@ -1,3 +1,5 @@
+@php($today = now())
+
 <div class="flex flex-col gap-8">
     <div class="flex flex-col gap-2">
         <h1 data-ui-outside class="text-2xl font-semibold">Date picker</h1>
@@ -55,7 +57,7 @@
             clearable
             with-presets
             presets="today yesterday thisWeek last7Days thisMonth yearToDate allTime"
-            :min="now()->startOfYear()->format('Y-m-d')"
+            min="2026-01-01"
         />
 
         <p class="text-sm text-zinc-500 dark:text-zinc-400">
@@ -90,7 +92,8 @@
             label="Unavailable preset"
             with-presets
             presets="today yesterday"
-            :unavailable="[now()->subDay()->format('Y-m-d')]"
+            :today="$today->toDateString()"
+            :unavailable="[$today->copy()->subDay()->format('Y-m-d')]"
         />
     </section>
 
@@ -100,7 +103,8 @@
             label="Empty presets"
             with-presets
             presets="today yesterday"
-            :unavailable="[now()->format('Y-m-d'), now()->subDay()->format('Y-m-d')]"
+            :today="$today->toDateString()"
+            :unavailable="[$today->format('Y-m-d'), $today->copy()->subDay()->format('Y-m-d')]"
         />
     </section>
 
@@ -110,7 +114,8 @@
             label="All time without min"
             with-presets
             presets="allTime today"
-            :unavailable="[now()->format('Y-m-d')]"
+            :today="$today->toDateString()"
+            :unavailable="[$today->format('Y-m-d')]"
         />
     </section>
 
