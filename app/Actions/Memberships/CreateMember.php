@@ -116,7 +116,7 @@ final class CreateMember
         ?User $actor = null,
     ): void {
         DB::transaction(function () use ($organization, $member, $isPrimary, $startDate, $finishDate, $role, $actor): void {
-            $member->newQuery()
+            $member = $member->newQuery()
                 ->whereKey($member->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();

@@ -153,6 +153,20 @@ it('moves a persons primary organization when they join another as primary', fun
     expect($organization->members()->first()->pivot->is_primary)->toBeNull();
 });
 
+it('keeps ownership claimed while the member was loaded elsewhere', function () {
+    $first = Organization::factory()->create();
+    $second = Organization::factory()->create();
+
+    $person = Person::factory()->withoutCredential()->create();
+    $stale = clone $person;
+
+    $person->update(['owner_organization_id' => $first->getKey()]);
+
+    app(CreateMember::class)->attach($second, $stale);
+
+    expect($stale->fresh()->owner_organization_id)->toBe($first->getKey());
+});
+
 it('can join many organizations with only one primary organization', function () {
     $person = Person::factory()->create();
     $first = Organization::factory()->create();
