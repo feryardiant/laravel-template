@@ -45,7 +45,7 @@ test('the contacts page lists only the current organization external contacts', 
         ->assertDontSee('Inside Subsidiary');
 });
 
-test('a contact whose stakeholder is soft-deleted is not listed', function () {
+test('a deleted person tombstone remains in the contact list', function () {
     $organization = Organization::factory()->create();
 
     actingAsMember($organization, Role::Owner);
@@ -53,8 +53,17 @@ test('a contact whose stakeholder is soft-deleted is not listed', function () {
     $contact = contactIndividual($organization, ['name' => 'Deleted Contact']);
     $contact->delete();
 
+    $relationshipId = contactRelationshipId($organization, $contact);
+
     Livewire::test(Index::class)
-        ->assertDontSee('Deleted Contact');
+        ->assertSee('Deleted Contact')
+        ->assertSee(__('Deleted'))
+        ->call('editContact', $relationshipId)
+        ->assertForbidden();
+
+    get(route('contacts.view', ['stakeholder' => $contact]))
+        ->assertOk()
+        ->assertSee(__('This contact has been deleted.'));
 });
 
 test('a deleted organization tombstone remains in the contact list', function () {

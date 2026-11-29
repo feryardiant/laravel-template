@@ -26,9 +26,11 @@
     <div class="flex flex-col gap-6 md:flex-row">
         <div class="flex flex-col gap-4 w-full md:w-5/8">
             @if ($stakeholder->trashed())
-                <flux:callout variant="warning" icon="exclamation-triangle" :heading="__('This organization has been deleted.')">
+                <flux:callout variant="warning" icon="exclamation-triangle" :heading="$isOrganization ? __('This organization has been deleted.') : __('This contact has been deleted.')">
                     <flux:callout.text>
-                        {{ __('You can still see your relationship history, but the organization no longer exists.') }}
+                        {{ $isOrganization
+                    ? __('You can still see your relationship history, but the organization no longer exists.')
+                    : __('You can still see your relationship history, but the contact no longer exists.') }}
                     </flux:callout.text>
                 </flux:callout>
             @endif

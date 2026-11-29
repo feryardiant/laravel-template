@@ -150,6 +150,21 @@ test('bulk deletion deduplicates the selected ids', function () {
     expect(OrganizationRelationship::query()->whereKey($ids)->exists())->toBeFalse();
 });
 
+test('a contact whose person was already deleted is still deletable', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Owner);
+
+    $person = contactIndividual($organization, ['name' => 'Orphan Contact']);
+    $relationshipId = contactRelationshipId($organization, $person);
+
+    $person->delete();
+
+    expect(app(DeleteContact::class)->handle($organization, $relationshipId))->toBeTrue()
+        ->and(OrganizationRelationship::query()->whereKey($relationshipId)->exists())->toBeFalse()
+        ->and(Person::withTrashed()->find($person->getKey())?->trashed())->toBeTrue();
+});
+
 test('deleting one imported duplicate keeps the other contact and the entity', function () {
     $organization = Organization::factory()->create();
 

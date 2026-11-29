@@ -109,7 +109,7 @@ test('a non-external relationship is not found', function () {
     get(route('contacts.view', ['stakeholder' => $member]))->assertNotFound();
 });
 
-test('a contact whose stakeholder is soft-deleted is not found', function () {
+test('a deleted person tombstone remains viewable', function () {
     $organization = Organization::factory()->create();
 
     actingAsMember($organization, Role::Owner);
@@ -117,7 +117,11 @@ test('a contact whose stakeholder is soft-deleted is not found', function () {
     $contact = contactIndividual($organization, ['name' => 'Deleted View']);
     $contact->delete();
 
-    get(route('contacts.view', ['stakeholder' => $contact]))->assertNotFound();
+    get(route('contacts.view', ['stakeholder' => $contact]))
+        ->assertOk()
+        ->assertSee('Deleted View')
+        ->assertSee(__('Deleted'))
+        ->assertSee(__('This contact has been deleted.'));
 });
 
 test('the contact view displays the email and phone', function () {
