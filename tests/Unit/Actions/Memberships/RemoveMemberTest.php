@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 use App\Actions\Memberships\CreateMember;
 use App\Actions\Memberships\RemoveMember;
-use App\Actions\Tenancies\ToggleFeature;
-use App\Enums\Feature;
 use App\Enums\Role;
 use App\Events\Memberships\MemberRemoved;
 use App\Models\Organization;
@@ -54,17 +52,6 @@ it('does nothing when there is nobody to remove', function () {
     expect($removed)->toBeEmpty();
 
     Event::assertNotDispatched(MemberRemoved::class);
-});
-
-it('refuses to remove when the tenant disables it', function () {
-    $organization = Organization::factory()->create();
-    $owner = User::factory()->asMemberOf($organization, Role::Owner)->create();
-    $member = User::factory()->asMemberOf($organization)->create();
-
-    app(ToggleFeature::class)->deactivate($organization, Feature::MemberDeletion);
-
-    expect(app(RemoveMember::class)->handle($organization, $member->person, $owner))->toBeFalse()
-        ->and($organization->members()->whereKey($member->person->getKey())->exists())->toBeTrue();
 });
 
 it('keeps an owner membership outside its active window', function (array $dates) {

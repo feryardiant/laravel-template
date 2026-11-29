@@ -62,6 +62,7 @@ final class ApprovalPayload extends AuditPayload
             'member_removed' => __('Member removed'),
             'member_left' => __('Member left'),
             'organization_deleted' => __('Organization deleted'),
+            'expired' => __('Expired'),
             default => $reason,
         };
     }

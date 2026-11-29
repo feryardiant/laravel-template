@@ -176,6 +176,21 @@ test('a role change dispatches the member role changed event', function () {
     );
 });
 
+test('an admin cannot demote an owner', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Admin);
+
+    $owner = User::factory()->asMemberOf($organization, Role::Owner)->create();
+
+    Livewire::test(RoleModal::class)
+        ->call('confirm', $owner->person->getKey(), Role::Member->value)
+        ->call('change')
+        ->assertForbidden();
+
+    expect($owner->person->roleIn($organization))->toBe(Role::Owner);
+});
+
 test('a plain member cannot change roles', function () {
     $organization = Organization::factory()->create();
 
@@ -186,7 +201,7 @@ test('a plain member cannot change roles', function () {
     Livewire::test(RoleModal::class)
         ->call('confirm', $member->person->getKey(), Role::Admin->value)
         ->call('change')
-        ->assertDispatched('toast-show', fn (string $name, array $params) => ($params['dataset']['variant'] ?? null) === 'danger');
+        ->assertForbidden();
 
     expect($member->person->roleIn($organization))->toBe(Role::Member);
 });

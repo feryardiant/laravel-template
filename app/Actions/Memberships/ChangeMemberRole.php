@@ -4,22 +4,18 @@ declare(strict_types=1);
 
 namespace App\Actions\Memberships;
 
+use App\Actions\Approvals\CancelApproval;
 use App\Actions\Relationships\RelationshipTimeline;
-use App\Enums\ApprovalRequestStatus;
 use App\Enums\ApprovalRequestType;
-use App\Enums\OrganizationRelationshipType;
 use App\Enums\RelationshipPeriodReason;
 use App\Enums\Role;
-use App\Events\Approvals\ApprovalCanceled;
 use App\Events\Memberships\MemberRoleChanged;
-use App\Models\ApprovalRequest;
 use App\Models\Organization;
 use App\Models\OrganizationRelationship;
 use App\Models\OrganizationRelationshipPeriod;
 use App\Models\Person;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * Changes a member's role within an organization.
@@ -28,6 +24,7 @@ final class ChangeMemberRole
 {
     public function __construct(
         private RelationshipTimeline $timeline,
+        private CancelApproval $approvals,
     ) {
         // .
     }
@@ -60,29 +57,17 @@ final class ChangeMemberRole
         $currentRole = null;
 
         $changed = DB::transaction(function () use ($organization, $person, $newRole, $actor, &$currentRole): bool {
-            $today = now()->toDateString();
-
             $relationship = OrganizationRelationship::query()
                 ->forOrganization($organization)
-                ->forStakeholder($person, OrganizationRelationshipType::Member)
-                ->where(fn ($query) => $query->whereNull('start_date')->orWhere('start_date', '<=', $today))
-                ->where(fn ($query) => $query->whereNull('finish_date')->orWhere('finish_date', '>=', $today))
+                ->forMember($person)
+                ->started()
+                ->notExpired()
                 ->lockForUpdate()
                 ->first();
 
             $currentRole = $relationship?->role;
 
-            if ($relationship !== null) {
-                // Make the gate read the locked row instead of the pivot loaded earlier.
-                $person->setRelation('pivot', $relationship);
-
-                $organization->unsetRelation('pivot');
-                $organization->unsetRelation('stakeholder');
-            }
-
-            if ($currentRole === null
-                || $currentRole === $newRole
-                || ! $this->canAct($organization, $person, $actor, $newRole)) {
+            if ($currentRole === null || $currentRole === $newRole) {
                 return false;
             }
 
@@ -118,14 +103,6 @@ final class ChangeMemberRole
     }
 
     /**
-     * Check whether the actor may assign the new role.
-     */
-    private function canAct(Organization $organization, Person $person, User $actor, Role $newRole): bool
-    {
-        return Gate::forUser($actor)->allows('changeRole', [$person, $organization, $newRole]);
-    }
-
-    /**
      * Apply the role change and cancel the member's pending leave request.
      */
     private function updateRole(
@@ -142,28 +119,13 @@ final class ChangeMemberRole
         $period = $this->timeline->open($relationship->refresh(), today());
 
         // A role change invalidates an admin's pending request to leave.
-        $pending = ApprovalRequest::query()
-            ->onlyPendings()
-            ->forOrganization($organization)
-            ->ofType(ApprovalRequestType::MembershipLeave)
-            ->where('requester_person_id', $person->getKey())
-            ->get();
-
-        foreach ($pending as $request) {
-            $canceled = ApprovalRequest::query()
-                ->onlyPendings()
-                ->whereKey($request->getKey())
-                ->update([
-                    'status' => ApprovalRequestStatus::Canceled,
-                    'canceled_at' => now(),
-                ]);
-
-            if ($canceled === 0) {
-                continue;
-            }
-
-            event(new ApprovalCanceled($request, $actor, 'role_changed'));
-        }
+        $this->approvals->invalidateRequestedBy(
+            $organization,
+            $person,
+            ApprovalRequestType::MembershipLeave,
+            $actor,
+            'role_changed',
+        );
 
         return $period;
     }

@@ -19,7 +19,6 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -99,14 +98,10 @@ final class UpdateMember
             $role = $currentRole ?? $role;
         }
 
-        if ($role !== $currentRole) {
-            if ($membership?->status !== RelationshipStatus::Active) {
-                throw ValidationException::withMessages([
-                    'role' => __('The role of an inactive membership cannot be changed.'),
-                ]);
-            }
-
-            Gate::forUser($actor)->authorize('changeRole', [$person, $organization, $role]);
+        if ($role !== $currentRole && $membership?->status !== RelationshipStatus::Active) {
+            throw ValidationException::withMessages([
+                'role' => __('The role of an inactive membership cannot be changed.'),
+            ]);
         }
 
         // Credentials are global: editing an email shared with other organizations

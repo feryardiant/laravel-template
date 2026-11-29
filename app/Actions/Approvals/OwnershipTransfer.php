@@ -23,7 +23,6 @@ use App\Notifications\OwnershipTransferDeclinedNotification;
 use App\Notifications\OwnershipTransferredNotification;
 use App\Notifications\OwnershipTransferRequestedNotification;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
 
 /**
@@ -33,6 +32,7 @@ final class OwnershipTransfer
 {
     public function __construct(
         private RelationshipTimeline $timeline,
+        private CancelApproval $approvals,
     ) {
         // .
     }
@@ -44,8 +44,8 @@ final class OwnershipTransfer
     {
         $owner = $actor->person;
 
-        if ($owner === null || ! Gate::forUser($actor)->allows('transferOwnership', $organization)) {
-            throw new InvalidArgumentException('Only the owner can transfer ownership.');
+        if ($owner === null) {
+            throw new InvalidArgumentException('The actor has no person profile.');
         }
 
         if ($recipient->is($owner) || $recipient->user_id === null || $recipient->roleIn($organization) === null) {
@@ -58,13 +58,7 @@ final class OwnershipTransfer
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            ApprovalRequest::query()
-                ->expiredPendings()
-                ->forOrganization($organization)
-                ->update([
-                    'status' => ApprovalRequestStatus::Canceled,
-                    'canceled_at' => now(),
-                ]);
+            $this->approvals->expire($organization);
 
             if (ApprovalRequest::query()
                 ->onlyPendings()

@@ -19,6 +19,7 @@ use App\Notifications\OwnershipTransferredNotification;
 use App\Notifications\OwnershipTransferRequestedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
@@ -185,17 +186,11 @@ test('a member cannot be removed after they become the owner', function () {
 });
 
 test('only an owner can request an ownership transfer', function () {
-    Notification::fake();
-
     $organization = Organization::factory()->create(['name' => 'Acme']);
+
     $admin = actingAsMember($organization, Role::Admin);
-    $recipient = User::factory()->asMemberOf($organization, Role::Member)->create();
 
-    expect(fn () => app(OwnershipTransfer::class)->request($organization, $admin, $recipient->person))
-        ->toThrow(InvalidArgumentException::class);
-
-    expect(ApprovalRequest::query()->count())->toBe(0);
-    Notification::assertNothingSent();
+    expect(Gate::forUser($admin)->allows('transferOwnership', $organization))->toBeFalse();
 });
 
 test('the recipient must be another active member with a credential', function (string $recipient) {

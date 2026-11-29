@@ -4,19 +4,15 @@ declare(strict_types=1);
 
 namespace App\Actions\Memberships;
 
+use App\Actions\Approvals\CancelApproval;
 use App\Actions\Relationships\RelationshipTimeline;
-use App\Enums\ApprovalRequestStatus;
 use App\Enums\RelationshipPeriodReason;
-use App\Events\Approvals\ApprovalCanceled;
 use App\Events\Memberships\MemberRemoved;
-use App\Models\ApprovalRequest;
 use App\Models\Organization;
-use App\Models\OrganizationRelationship;
 use App\Models\Person;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 
 /**
  * Detaches one or more people from an organization.
@@ -25,6 +21,7 @@ final class RemoveMember
 {
     public function __construct(
         private RelationshipTimeline $timeline,
+        private CancelApproval $approvals,
     ) {
         // .
     }
@@ -56,14 +53,6 @@ final class RemoveMember
                 return new Collection;
             }
 
-            if ($actor !== null) {
-                foreach ($persons as $person) {
-                    if (! Gate::forUser($actor)->allows('removeMember', [$person, $organization])) {
-                        return new Collection;
-                    }
-                }
-            }
-
             // Owners only leave through `LeaveOrganization` or an ownership
             // transfer, even when the removal was authorized before a transfer.
             // Only people still in the organization are detached, so a repeated
@@ -75,62 +64,39 @@ final class RemoveMember
                     fn (Person $person): bool => $person->membershipIn($organization)?->role?->isOwner() === true,
                 );
 
+            if ($removed->isEmpty()) {
+                return $removed;
+            }
+
             $periods = [];
 
-            if ($removed->isNotEmpty()) {
-                $relationships = OrganizationRelationship::query()
-                    ->forOrganization($organization)
-                    ->whereStakeholderType((new Person)->getMorphClass())
-                    ->whereIn('stakeholder_id', $removed->modelKeys())
-                    ->members()
-                    ->get();
-
-                foreach ($relationships as $relationship) {
-                    $periods[$relationship->stakeholder_id] = $this->timeline->close(
-                        $relationship,
-                        RelationshipPeriodReason::Removed,
-                        $actor,
-                    );
-                }
+            foreach ($removed->pluck('pivot') as $relationship) {
+                $periods[$relationship->stakeholder_id] = $this->timeline->close(
+                    $relationship,
+                    RelationshipPeriodReason::Removed,
+                    $actor,
+                );
             }
 
             $organization->members()->detach($removed->modelKeys());
 
-            if ($removed->isNotEmpty()) {
-                $pending = ApprovalRequest::query()
-                    ->onlyPendings()
-                    ->forOrganization($organization)
-                    ->where(fn ($query) => $query
-                        ->whereIn('requester_person_id', $removed->modelKeys())
-                        ->orWhereIn('approver_person_id', $removed->modelKeys()))
-                    ->get();
+            $this->approvals->invalidateInvolving(
+                $organization,
+                $removed->modelKeys(),
+                null,
+                $actor,
+                'member_removed',
+            );
 
-                foreach ($pending as $request) {
-                    $canceled = ApprovalRequest::query()
-                        ->onlyPendings()
-                        ->whereKey($request->getKey())
-                        ->update([
-                            'status' => ApprovalRequestStatus::Canceled,
-                            'canceled_at' => now(),
-                        ]);
-
-                    if ($canceled === 0) {
-                        continue;
-                    }
-
-                    event(new ApprovalCanceled($request, $actor, 'member_removed'));
-                }
-
-                foreach ($removed as $person) {
-                    event(new MemberRemoved(
-                        $organization,
-                        $actor,
-                        $person,
-                        $actor === null ? 'system' : 'manager',
-                        ! $person->organizations()->exists(),
-                        $periods[$person->getKey()] ?? null
-                    ));
-                }
+            foreach ($removed as $person) {
+                event(new MemberRemoved(
+                    $organization,
+                    $actor,
+                    $person,
+                    $actor === null ? 'system' : 'manager',
+                    ! $person->organizations()->exists(),
+                    $periods[$person->getKey()] ?? null
+                ));
             }
 
             return $removed;

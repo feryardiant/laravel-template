@@ -30,6 +30,7 @@ final class MembershipLeave
 {
     public function __construct(
         private RelationshipTimeline $timeline,
+        private CancelApproval $approvals,
     ) {
         // .
     }
@@ -51,13 +52,7 @@ final class MembershipLeave
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            ApprovalRequest::query()
-                ->expiredPendings()
-                ->forOrganization($organization)
-                ->update([
-                    'status' => ApprovalRequestStatus::Canceled,
-                    'canceled_at' => now(),
-                ]);
+            $this->approvals->expire($organization);
 
             if (ApprovalRequest::query()
                 ->onlyPendings()
