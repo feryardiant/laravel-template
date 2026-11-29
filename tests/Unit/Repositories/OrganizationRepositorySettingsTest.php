@@ -16,7 +16,7 @@ it('builds the user membership rows', function () {
     $organization = Organization::factory()->create();
     $user = User::factory()->asMemberOf($organization, Role::Owner, true)->create();
 
-    $rows = app(OrganizationRepository::class)->getUsers($user, $organization);
+    $rows = app(OrganizationRepository::class)->getOrganizationsForUser($user, $organization);
 
     expect($rows)->toHaveCount(1)
         ->and($rows->first()['organization']->is($organization))->toBeTrue()
@@ -42,7 +42,7 @@ it('keeps the membership query count flat as organizations grow', function () {
         DB::flushQueryLog();
         DB::enableQueryLog();
 
-        app(OrganizationRepository::class)->getUsers($user->fresh(), null);
+        app(OrganizationRepository::class)->getOrganizationsForUser($user->fresh(), null);
 
         DB::disableQueryLog();
 

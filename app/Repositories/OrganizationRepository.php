@@ -11,6 +11,7 @@ use App\Models\Organization;
 use App\Models\OrganizationRelationship;
 use App\Models\Person;
 use App\Models\User;
+use App\Support\CurrentOrganization;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -22,6 +23,7 @@ final class OrganizationRepository
 {
     public function __construct(
         private ApprovalRepository $approvals,
+        private CurrentOrganization $currentOrganization,
     ) {
         // .
     }
@@ -107,12 +109,10 @@ final class OrganizationRepository
      *
      * @return Collection<int, array{organization: Organization, role: ?Role, isCurrent: bool, canManage: bool, isLastOwner: bool, isDefault: bool, parent: ?Organization, kind: ?SubsidiaryKind, pendingApproval: ?ApprovalRequest, pendingRequest: ?ApprovalRequest}>
      */
-    public function getUsers(User $user, ?Organization $current): Collection
+    public function getOrganizationsForUser(User $user, ?Organization $current): Collection
     {
-        $organizations = $user->organizations();
-        $person = $user->person;
-        $personId = $person?->getKey();
-        $memberships = $this->membershipsFor($person, $organizations);
+        $person = $user->profile;
+        $organizations = $this->organizations($person);
 
         $parents = $organizations->isEmpty()
             ? collect()
@@ -124,13 +124,13 @@ final class OrganizationRepository
                 ->get()
                 ->keyBy('stakeholder_id');
 
-        $approvals = $person === null
-            ? collect()
-            : $this->approvals->getPendingForPerson($person);
+        $approvals = $this->approvals->getPendingForPerson($person);
 
-        $asApprover = $approvals->where('approver_person_id', $personId)->keyBy('organization_id');
-        $asRequester = $approvals->where('requester_person_id', $personId)->keyBy('organization_id');
-        $ownerCounts = $this->ownerCounts($memberships);
+        $asApprover = $approvals->where('approver_person_id', $person->getKey())->keyBy('organization_id');
+        $asRequester = $approvals->where('requester_person_id', $person->getKey())->keyBy('organization_id');
+
+        $memberships = $this->memberships($organizations);
+        $ownerCounts = $this->ownerCounts($organizations);
 
         return $organizations->map(function (Organization $organization) use ($current, $memberships, $parents, $asApprover, $asRequester, $ownerCounts): array {
             $membership = $memberships->get($organization->getKey());
@@ -196,33 +196,39 @@ final class OrganizationRepository
     }
 
     /**
+     * @return Collection<int, Organization>
+     */
+    private function organizations(Person $person): Collection
+    {
+        $organizations = $this->currentOrganization->organizations();
+
+        if ($organizations->isNotEmpty()) {
+            return $organizations;
+        }
+
+        return $person->organizations;
+    }
+
+    /**
      * Load the user's membership rows for the listed organizations.
      *
      * @param  Collection<int, Organization>  $organizations
      * @return Collection<int, OrganizationRelationship>
      */
-    private function membershipsFor(?Person $person, Collection $organizations): Collection
+    private function memberships(Collection $organizations): Collection
     {
-        if ($person === null || $organizations->isEmpty()) {
-            return new Collection;
-        }
-
-        return OrganizationRelationship::query()
-            ->forMember($person)
-            ->whereIn('organization_id', $organizations->pluck('id')->all())
-            ->get()
-            ->keyBy('organization_id');
+        return $organizations->pluck('stakeholder')->keyBy('organization_id');
     }
 
     /**
      * Count the active owners of every organization the user owns.
      *
-     * @param  Collection<int, OrganizationRelationship>  $memberships
+     * @param  Collection<int, Organization>  $organizations
      * @return Collection<int, int>
      */
-    private function ownerCounts(Collection $memberships): Collection
+    private function ownerCounts(Collection $organizations): Collection
     {
-        $organizationIds = $memberships
+        $organizationIds = $this->memberships($organizations)
             ->filter(fn (OrganizationRelationship $membership): bool => $membership->role?->isOwner() === true)
             ->keys()
             ->all();
