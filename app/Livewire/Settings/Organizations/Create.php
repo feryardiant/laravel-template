@@ -111,16 +111,22 @@ class Create extends Component
         /** @var User $user */
         $user = Auth::user();
 
-        $parents = $this->parentOrganizations();
+        // The parent list is only needed when a parent was actually picked; for
+        // the default (directly under the root) it would rebuild the whole tree.
+        $parents = $this->parentId === null ? null : $this->parentOrganizations();
 
         $validated = $this->validate([
             'name' => $this->nameRules(),
-            'parentId' => ['nullable', 'integer', Rule::in($parents->pluck('id')->all())],
+            'parentId' => [
+                'nullable',
+                'integer',
+                ...($parents === null ? [] : [Rule::in($parents->pluck('id')->all())]),
+            ],
             'kind' => ['nullable', Rule::enum(SubsidiaryKind::class)],
             'logo' => ['nullable', 'image', 'max:2048'],
         ]);
 
-        $parent = $validated['parentId'] === null
+        $parent = $validated['parentId'] === null || $parents === null
             ? null
             : $parents->firstWhere('id', (int) $validated['parentId']);
 
