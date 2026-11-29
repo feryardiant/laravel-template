@@ -44,8 +44,6 @@ class View extends Component
 
         abort_unless((int) $this->contact->organization_id === (int) $organization->getKey(), 404);
 
-        Gate::authorize('viewContact', [$stakeholder, $organization]);
-
         $contactPerson = $stakeholder instanceof Organization && ! $stakeholder->trashed()
             ? $stakeholder->primaryContact
             : null;
@@ -67,6 +65,6 @@ class View extends Component
     #[Computed]
     public function history(): Collection
     {
-        return app(RelationshipRepository::class)->getForContact($this->contact);
+        return app(RelationshipRepository::class)->getForRelationship($this->contact);
     }
 }

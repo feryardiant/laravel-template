@@ -34,6 +34,6 @@ trait ResolvesMemberRole
      */
     protected function isOwner(User $user, Organization $organization): bool
     {
-        return $this->memberRole($user, $organization) === Role::Owner;
+        return $this->memberRole($user, $organization)?->isOwner() === true;
     }
 }

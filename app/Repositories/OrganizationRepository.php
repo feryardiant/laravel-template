@@ -208,9 +208,7 @@ final class OrganizationRepository
         }
 
         return OrganizationRelationship::query()
-            ->members()
-            ->whereStakeholderType($person->getMorphClass())
-            ->where('stakeholder_id', $person->getKey())
+            ->forMember($person)
             ->whereIn('organization_id', $organizations->pluck('id')->all())
             ->get()
             ->keyBy('organization_id');

@@ -31,5 +31,5 @@ it('lists membership and contact periods', function () {
     $relationships = app(RelationshipRepository::class);
 
     expect($relationships->getForMember($organization, $member))->toHaveCount(1)
-        ->and($relationships->getForContact($contact))->toHaveCount(1);
+        ->and($relationships->getForRelationship($contact))->toHaveCount(1);
 });

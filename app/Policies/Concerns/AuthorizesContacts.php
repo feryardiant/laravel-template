@@ -6,9 +6,9 @@ namespace App\Policies\Concerns;
 
 use App\Enums\Feature;
 use App\Models\Organization;
-use App\Models\OrganizationRelationship;
 use App\Models\Person;
 use App\Models\User;
+use App\Repositories\RelationshipRepository;
 
 /**
  * Contact abilities shared by the Organization and Person policies.
@@ -55,10 +55,6 @@ trait AuthorizesContacts
             return false;
         }
 
-        return OrganizationRelationship::query()
-            ->forOrganization($organization)
-            ->forStakeholder($entity)
-            ->externals()
-            ->exists();
+        return app(RelationshipRepository::class)->contactExists($organization, $entity);
     }
 }

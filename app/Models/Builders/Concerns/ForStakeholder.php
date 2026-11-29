@@ -92,7 +92,15 @@ trait ForStakeholder
     /**
      * Limit the query to a contact relationship's stints.
      */
-    public function forContact(OrganizationRelationship $contact): static
+    public function forContact(Person|Organization $contact): static
+    {
+        return $this->forStakeholder($contact)->externals();
+    }
+
+    /**
+     * Limit the query to a relationship's stints.
+     */
+    public function forRelationship(OrganizationRelationship $contact): static
     {
         return $this
             ->forOrganization($contact->organization_id)
