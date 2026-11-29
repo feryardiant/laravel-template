@@ -52,6 +52,19 @@ it('keeps the membership query count flat as organizations grow', function () {
     expect($queryCount($multi))->toBe($queryCount($single));
 });
 
+it('lists the requested user organizations, not the authenticated ones', function () {
+    $authenticatedOrganization = Organization::factory()->create();
+    actingAsMember($authenticatedOrganization, Role::Owner);
+
+    $otherOrganization = Organization::factory()->create();
+    $other = User::factory()->asMemberOf($otherOrganization, Role::Owner)->create();
+
+    $rows = app(OrganizationRepository::class)->getOrganizationsForUser($other, null);
+
+    expect($rows)->toHaveCount(1)
+        ->and($rows->first()['organization']->is($otherOrganization))->toBeTrue();
+});
+
 it('lists organizations the owner can parent a subsidiary with', function () {
     $organization = Organization::factory()->create();
     $user = User::factory()->asMemberOf($organization, Role::Owner)->create();

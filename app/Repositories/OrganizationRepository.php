@@ -15,6 +15,7 @@ use App\Support\CurrentOrganization;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Reads organizations, subsidiary trees, and the caller's memberships.
@@ -200,10 +201,16 @@ final class OrganizationRepository
      */
     private function organizations(Person $person): Collection
     {
-        $organizations = $this->currentOrganization->organizations();
+        // The snapshot belongs to the authenticated user, so it is only valid
+        // for their own profile.
+        $authenticated = Auth::user()?->person;
 
-        if ($organizations->isNotEmpty()) {
-            return $organizations;
+        if ($authenticated !== null && $person->is($authenticated)) {
+            $organizations = $this->currentOrganization->organizations();
+
+            if ($organizations->isNotEmpty()) {
+                return $organizations;
+            }
         }
 
         return $person->organizations;
