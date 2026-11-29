@@ -25,9 +25,7 @@ final class RelationshipTimeline
         $period = $this->openPeriod($relationship);
 
         if ($period !== null) {
-            $this->sync($relationship);
-
-            return $period->refresh();
+            return $this->sync($relationship);
         }
 
         return $this->create($relationship, $startDate);

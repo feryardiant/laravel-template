@@ -151,8 +151,8 @@ final class OwnershipTransfer
                 $requesterRelationship->update(['role' => Role::Admin]);
                 $approverRelationship->update(['role' => Role::Owner]);
 
-                $requesterPeriod = $this->timeline->open($requesterRelationship->refresh(), today());
-                $approverPeriod = $this->timeline->open($approverRelationship->refresh(), today());
+                $requesterPeriod = $this->timeline->open($requesterRelationship, today());
+                $approverPeriod = $this->timeline->open($approverRelationship, today());
 
                 if ($requesterRole instanceof Role) {
                     event(new MemberRoleChanged($organization, $requesterRole, Role::Admin, $request->requester, $actor, $requesterPeriod));

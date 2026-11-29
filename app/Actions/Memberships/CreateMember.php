@@ -173,7 +173,7 @@ final class CreateMember
                 }
             }
 
-            OrganizationRelationship::query()->updateOrCreate(
+            $relationship = OrganizationRelationship::query()->updateOrCreate(
                 [
                     'organization_id' => $organization->getKey(),
                     'stakeholder_type' => $member->getMorphClass(),
@@ -182,12 +182,6 @@ final class CreateMember
                 ],
                 $attributes,
             );
-
-            $relationship = OrganizationRelationship::query()
-                ->forOrganization($organization)
-                ->forStakeholder($member)
-                ->members()
-                ->firstOrFail();
 
             $period = $this->timeline->open(
                 $relationship,

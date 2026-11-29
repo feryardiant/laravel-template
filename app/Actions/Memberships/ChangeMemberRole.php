@@ -116,7 +116,7 @@ final class ChangeMemberRole
 
         $relationship->update(['role' => $role]);
 
-        $period = $this->timeline->open($relationship->refresh(), today());
+        $period = $this->timeline->open($relationship, today());
 
         // A role change invalidates an admin's pending request to leave.
         $this->approvals->invalidateRequestedBy(

@@ -90,7 +90,7 @@ final class CreateContact
                         'finish_date' => null,
                     ]);
 
-                    $period = $this->timeline->open($existing->refresh());
+                    $period = $this->timeline->open($existing);
 
                     event(new ContactRenewed($tenant, $actor, $stakeholder, $role, $this->contactAuditFields($data), $period));
 
