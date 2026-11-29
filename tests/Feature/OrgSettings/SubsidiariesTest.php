@@ -167,6 +167,7 @@ test('the parent field is hidden when there are no subsidiaries', function () {
     actingAsMember($this->root, Role::Owner);
 
     Livewire::test(Create::class, ['internal' => true])
+        ->call('open')
         ->assertDontSee(__('Parent organization'));
 });
 
@@ -177,6 +178,7 @@ test('the parent field lists existing subsidiaries', function () {
     makeInternalSubsidiary($this->root, $this->root, 'Alpha');
 
     Livewire::test(Create::class, ['internal' => true])
+        ->call('open')
         ->assertSee(__('Parent organization'))
         ->assertSee('Alpha');
 });

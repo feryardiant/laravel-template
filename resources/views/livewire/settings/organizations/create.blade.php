@@ -23,7 +23,7 @@
             autocomplete="off"
         />
 
-        @if ($this->parentOrganizations->isNotEmpty())
+        @if ($showModal && $this->parentOrganizations->isNotEmpty())
             <x-ui.select
                 wire:model.live="parentId"
                 :label="__('Parent organization')"
