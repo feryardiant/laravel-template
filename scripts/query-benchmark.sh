@@ -374,16 +374,21 @@ fi
 
 terminate_connections "$TEMPLATE" || true
 
+say "clearing config cache"
+php artisan config:clear >/dev/null
+
 if [[ "$FRESH" -eq 1 ]] || ! db_exists "$TEMPLATE"; then
     refresh_template
+else
+    # Indexes live in the create migrations, which never re-run on a template
+    # that predates them.
+    apply_indexes "$TEMPLATE"
 fi
 
 TENANT_COUNT=$(docker exec "$PG_CONTAINER" psql -U "$PG_USER" -d "$TEMPLATE" -tAc \
     "select count(*) from organizations where is_tenant = true" 2>/dev/null || echo "?")
 
 say "template $TEMPLATE: ${TENANT_COUNT} tenants"
-say "clearing config cache"
-php artisan config:clear >/dev/null
 
 sweep_previous_copies
 
