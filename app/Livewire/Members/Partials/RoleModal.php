@@ -99,6 +99,11 @@ class RoleModal extends Component
 
         $promoted = $this->isPromotion;
 
+        $this->authorize(
+            'changeRole',
+            [$person, $organization, $promoted ? Role::Admin : Role::Member],
+        );
+
         $changed = $promoted
             ? $changeMemberRole->promote($organization, $person, $actor)
             : $changeMemberRole->demote($organization, $person, $actor);

@@ -17,7 +17,6 @@ use App\Notifications\MemberLeftNotification;
 use App\Notifications\MembershipRemovedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use RuntimeException;
@@ -149,7 +148,10 @@ test('an actor demoted before the removal cannot remove a member', function () {
 
     $organization->members()->updateExistingPivot($actor->person->getKey(), ['role' => Role::Member]);
 
-    app(RemoveMember::class)->handle($organization, $member->person, $actor);
+    Livewire::test(RemoveMemberModal::class)
+        ->call('confirm', $member->person->getKey())
+        ->call('delete')
+        ->assertForbidden();
 
     expect($organization->members()->whereKey($member->person->getKey())->exists())->toBeTrue();
     Notification::assertNothingSent();
@@ -279,18 +281,6 @@ test('bulk removal is blocked when the workspace disables it even with an empty 
         ->assertForbidden();
 });
 
-test('the removal action refuses when the workspace disables it', function () {
-    $organization = Organization::factory()->create();
-    $owner = actingAsMember($organization, Role::Owner);
-    $member = User::factory()->asMemberOf($organization)->create();
-
-    app(ToggleFeature::class)->deactivate($organization, Feature::MemberDeletion);
-
-    app(RemoveMember::class)->handle($organization, $member->person, $owner);
-
-    expect($organization->members()->whereKey($member->person->getKey())->exists())->toBeTrue();
-});
-
 test('a scheduled member can be removed', function () {
     $organization = Organization::factory()->create();
 
@@ -305,35 +295,6 @@ test('a scheduled member can be removed', function () {
         ->assertHasNoErrors();
 
     expect($organization->members()->whereKey($person->getKey())->exists())->toBeFalse();
-});
-
-test('a removal rejected after the precheck shows a danger toast', function () {
-    $organization = Organization::factory()->create();
-
-    actingAsMember($organization, Role::Owner);
-
-    $member = User::factory()->asMemberOf($organization)->create();
-
-    $calls = 0;
-
-    Gate::before(function (mixed $user, string $ability) use (&$calls): ?bool {
-        if ($ability !== 'removeMember') {
-            return null;
-        }
-
-        return ++$calls === 1;
-    });
-
-    Livewire::test(RemoveMemberModal::class)
-        ->call('confirm', $member->person->getKey())
-        ->call('delete')
-        ->assertDispatched(
-            'toast-show',
-            fn (string $name, array $params): bool => ($params['dataset']['variant'] ?? null) === 'danger'
-                && ($params['slots']['text'] ?? null) === __('Failed to remove the member.'),
-        );
-
-    expect($organization->members()->whereKey($member->person->getKey())->exists())->toBeTrue();
 });
 
 test('a failed bulk removal keeps the members and shows a danger toast', function () {

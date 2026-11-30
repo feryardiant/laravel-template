@@ -303,6 +303,14 @@ class Form extends Component
         }
 
         $validated = $this->validate($rules);
+        $role = Role::from((int) $validated['role']);
+
+        // A role the editor did not touch keeps whatever was saved meanwhile.
+        if ($this->originalRole !== null
+            && $role->value !== $this->originalRole
+            && $this->person->roleIn($organization) !== null) {
+            $this->authorize('changeRole', [$this->person, $organization, $role]);
+        }
 
         /** @var User $actor */
         $actor = Auth::user();
@@ -314,7 +322,7 @@ class Form extends Component
             data: [
                 'name' => $this->name,
                 'email' => $this->email,
-                'role' => Role::from((int) $validated['role']),
+                'role' => $role,
                 'gender' => $this->genderEnabled && $this->genderEditable
                     ? ($validated['gender'] ?? null)
                     : null,

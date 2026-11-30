@@ -1,32 +1,34 @@
+@php($pending = $this->pendingApproval)
+
 <x-ui.section.item
     :title="__('Transfer Ownership')"
     :description="__('Transfer this organization to another member')"
 >
     <x-slot:details>
-        @if ($this->pendingApproval !== null)
+        @if ($pending !== null)
             <flux:callout variant="warning" icon="clock" :heading="__('Approval request pending')">
                 <flux:callout.text>
-                    <flux:badge size="sm" :color="$this->pendingApproval->status->badgeColor()" class="mb-2">
-                        {{ $this->pendingApproval->status->label() }}
+                    <flux:badge size="sm" :color="$pending->status->badgeColor()" class="mb-2">
+                        {{ $pending->status->label() }}
                     </flux:badge>
 
-                    @if ($this->pendingApproval->type === \App\Enums\ApprovalRequestType::OwnershipTransfer)
-                        {{ __('Pending transfer to :name', ['name' => $this->pendingApproval->approver->name]) }}.
+                    @if ($pending->type === \App\Enums\ApprovalRequestType::OwnershipTransfer)
+                        {{ __('Pending transfer to :name', ['name' => $pending->approver->name]) }}.
                     @else
-                        {{ __('Leave request from :name', ['name' => $this->pendingApproval->requester->name]) }}.
+                        {{ __('Leave request from :name', ['name' => $pending->requester->name]) }}.
                     @endif
                     {{ __('Expires on') }}
-                    <x-local-time :date="$this->pendingApproval->expires_at" format="d M Y H:i" />.
+                    <x-local-time :date="$pending->expires_at" format="d M Y H:i" />.
                 </flux:callout.text>
             </flux:callout>
         @endif
     </x-slot:details>
 
-    @if ($this->pendingApproval?->type === \App\Enums\ApprovalRequestType::OwnershipTransfer)
+    @if ($pending?->type === \App\Enums\ApprovalRequestType::OwnershipTransfer)
         <flux:button variant="danger" wire:click="cancelTransfer">
             {{ __('Cancel transfer') }}
         </flux:button>
-    @elseif ($this->pendingApproval !== null)
+    @elseif ($pending !== null)
         <flux:button
             variant="danger"
             disabled

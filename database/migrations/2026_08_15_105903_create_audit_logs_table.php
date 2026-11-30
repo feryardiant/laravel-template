@@ -33,6 +33,7 @@ return new class extends Migration
             $table->timestamp('created_at')->nullable();
 
             $table->index(['organization_id', 'created_at']);
+            $table->index(['organization_id', 'actor_id'], 'audit_logs_org_actor_idx');
             $table->index('event');
         });
     }

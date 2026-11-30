@@ -146,8 +146,23 @@ test('bulk deletion deduplicates the selected ids', function () {
         contactRelationshipId($organization, $second),
     ];
 
-    expect(app(DeleteContact::class)->handleBulk($organization, [...$ids, ...$ids]))->toBe(2);
+    expect(app(DeleteContact::class)->handleMany($organization, [...$ids, ...$ids]))->toBe(2);
     expect(OrganizationRelationship::query()->whereKey($ids)->exists())->toBeFalse();
+});
+
+test('a contact whose person was already deleted is still deletable', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Owner);
+
+    $person = contactIndividual($organization, ['name' => 'Orphan Contact']);
+    $relationshipId = contactRelationshipId($organization, $person);
+
+    $person->delete();
+
+    expect(app(DeleteContact::class)->handle($organization, $relationshipId))->toBeTrue()
+        ->and(OrganizationRelationship::query()->whereKey($relationshipId)->exists())->toBeFalse()
+        ->and(Person::withTrashed()->find($person->getKey())?->trashed())->toBeTrue();
 });
 
 test('deleting one imported duplicate keeps the other contact and the entity', function () {
@@ -241,7 +256,7 @@ test('bulk deletion rolls back when one contact cannot be resolved', function ()
     $contact = contactIndividual($organization, ['name' => 'Rollback Contact']);
     $relationshipId = contactRelationshipId($organization, $contact);
 
-    expect(fn () => app(DeleteContact::class)->handleBulk($organization, [$relationshipId, 999999]))
+    expect(fn () => app(DeleteContact::class)->handleMany($organization, [$relationshipId, 999999]))
         ->toThrow(ModelNotFoundException::class);
 
     expect(OrganizationRelationship::query()->find($relationshipId))->not->toBeNull();

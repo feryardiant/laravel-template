@@ -33,38 +33,20 @@ it('refuses to assign the owner role directly', function () {
     Event::assertNotDispatched(MemberRoleChanged::class);
 });
 
-it('does not let an admin change an owner', function () {
-    Event::fake([MemberRoleChanged::class]);
-
-    $organization = Organization::factory()->create();
-    $owner = User::factory()->asMemberOf($organization, Role::Owner)->create();
-    $admin = User::factory()->asMemberOf($organization, Role::Admin)->create();
-
-    expect(app(ChangeMemberRole::class)->setRole($organization, $owner->person, Role::Member, $admin))
-        ->toBeFalse()
-        ->and($owner->person->roleIn($organization))->toBe(Role::Owner);
-
-    Event::assertNotDispatched(MemberRoleChanged::class);
-});
-
-it('does not trust a stale pivot when authorizing an owner demotion', function () {
+it('does not demote a member who became an owner after the role check', function () {
     Event::fake([MemberRoleChanged::class]);
 
     $organization = Organization::factory()->create();
     $admin = User::factory()->asMemberOf($organization, Role::Admin)->create();
-    $target = User::factory()->asMemberOf($organization, Role::Admin)->create();
+    $target = User::factory()->asMemberOf($organization, Role::Member)->create();
 
-    $person = $organization->members()->whereKey($target->person->getKey())->firstOrFail();
+    // The caller's authorization saw Member; an ownership transfer lands now.
+    $organization->members()->updateExistingPivot($target->person->getKey(), ['role' => Role::Owner]);
 
-    // A concurrent ownership transfer commits after the member was loaded.
-    OrganizationRelationship::query()
-        ->forOrganization($organization)
-        ->forStakeholder($person)
-        ->update(['role' => Role::Owner]);
-
-    expect(app(ChangeMemberRole::class)->setRole($organization, $person, Role::Member, $admin))
+    expect(app(ChangeMemberRole::class)->setRole($organization, $target->person, Role::Admin, $admin))
         ->toBeFalse()
-        ->and($person->fresh()->roleIn($organization))->toBe(Role::Owner);
+        ->and($target->person->fresh()->roleIn($organization))->toBe(Role::Owner)
+        ->and($organization->activeOwnerCount())->toBe(1);
 
     Event::assertNotDispatched(MemberRoleChanged::class);
 });

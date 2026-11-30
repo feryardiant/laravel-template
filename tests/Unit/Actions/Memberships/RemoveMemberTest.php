@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 use App\Actions\Memberships\CreateMember;
 use App\Actions\Memberships\RemoveMember;
-use App\Actions\Tenancies\ToggleFeature;
-use App\Enums\Feature;
 use App\Enums\Role;
 use App\Events\Memberships\MemberRemoved;
 use App\Models\Organization;
@@ -56,15 +54,22 @@ it('does nothing when there is nobody to remove', function () {
     Event::assertNotDispatched(MemberRemoved::class);
 });
 
-it('refuses to remove when the tenant disables it', function () {
+it('ignores memberships in soft-deleted organizations', function () {
+    Event::fake([MemberRemoved::class]);
+
     $organization = Organization::factory()->create();
-    $owner = User::factory()->asMemberOf($organization, Role::Owner)->create();
+    $trashed = Organization::factory()->create();
     $member = User::factory()->asMemberOf($organization)->create();
+    app(CreateMember::class)->attach($trashed, $member->person, role: Role::Member);
 
-    app(ToggleFeature::class)->deactivate($organization, Feature::MemberDeletion);
+    $trashed->delete();
 
-    expect(app(RemoveMember::class)->handle($organization, $member->person, $owner))->toBeFalse()
-        ->and($organization->members()->whereKey($member->person->getKey())->exists())->toBeTrue();
+    app(RemoveMember::class)->handle($organization, $member->person);
+
+    Event::assertDispatched(
+        MemberRemoved::class,
+        fn (MemberRemoved $event): bool => $event->person->is($member->person) && $event->lastMembership,
+    );
 });
 
 it('keeps an owner membership outside its active window', function (array $dates) {

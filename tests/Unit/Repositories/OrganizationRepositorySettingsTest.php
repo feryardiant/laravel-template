@@ -16,7 +16,7 @@ it('builds the user membership rows', function () {
     $organization = Organization::factory()->create();
     $user = User::factory()->asMemberOf($organization, Role::Owner, true)->create();
 
-    $rows = app(OrganizationRepository::class)->getUsers($user, $organization);
+    $rows = app(OrganizationRepository::class)->getOrganizationsForUser($user, $organization);
 
     expect($rows)->toHaveCount(1)
         ->and($rows->first()['organization']->is($organization))->toBeTrue()
@@ -42,7 +42,7 @@ it('keeps the membership query count flat as organizations grow', function () {
         DB::flushQueryLog();
         DB::enableQueryLog();
 
-        app(OrganizationRepository::class)->getUsers($user->fresh(), null);
+        app(OrganizationRepository::class)->getOrganizationsForUser($user->fresh(), null);
 
         DB::disableQueryLog();
 
@@ -50,6 +50,19 @@ it('keeps the membership query count flat as organizations grow', function () {
     };
 
     expect($queryCount($multi))->toBe($queryCount($single));
+});
+
+it('lists the requested user organizations, not the authenticated ones', function () {
+    $authenticatedOrganization = Organization::factory()->create();
+    actingAsMember($authenticatedOrganization, Role::Owner);
+
+    $otherOrganization = Organization::factory()->create();
+    $other = User::factory()->asMemberOf($otherOrganization, Role::Owner)->create();
+
+    $rows = app(OrganizationRepository::class)->getOrganizationsForUser($other, null);
+
+    expect($rows)->toHaveCount(1)
+        ->and($rows->first()['organization']->is($otherOrganization))->toBeTrue();
 });
 
 it('lists organizations the owner can parent a subsidiary with', function () {

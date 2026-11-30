@@ -217,7 +217,7 @@ test('a bulk delete writes one entry per contact', function () {
         auditContactRelationship($organization, $second)->getKey(),
     ];
 
-    app(DeleteContact::class)->handleBulk($organization, $ids, $actor);
+    app(DeleteContact::class)->handleMany($organization, $ids, actor: $actor);
 
     expect(AuditLog::query()->where('event', AuditEvent::ContactDeleted)->count())->toBe(2);
 });

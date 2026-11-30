@@ -47,10 +47,10 @@ trait ForStakeholder
         return $this->whereHasMorph(
             'stakeholder',
             [Organization::class, Person::class],
-            function (Builder $query, string $type) use ($uuid): void {
-                if ($type === Organization::class) {
-                    $query->withTrashed();
-                }
+            function (Builder $query) use ($uuid): void {
+                // Tombstones stay visible: entities are soft-deleted, so their
+                // relationship rows keep pointing at an existing record.
+                $query->withTrashed();
 
                 if ($uuid !== null) {
                     $query->where('uuid', $uuid);
@@ -92,7 +92,15 @@ trait ForStakeholder
     /**
      * Limit the query to a contact relationship's stints.
      */
-    public function forContact(OrganizationRelationship $contact): static
+    public function forContact(Person|Organization $contact): static
+    {
+        return $this->forStakeholder($contact)->externals();
+    }
+
+    /**
+     * Limit the query to a relationship's stints.
+     */
+    public function forRelationship(OrganizationRelationship $contact): static
     {
         return $this
             ->forOrganization($contact->organization_id)

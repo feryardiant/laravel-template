@@ -51,6 +51,11 @@ class OrganizationRelationship extends MorphPivot
     public $timestamps = false;
 
     /**
+     * The table has an auto-incrementing id, unlike most pivot models.
+     */
+    public $incrementing = true;
+
+    /**
      * Ensure the stakeholder type matches the relationship type.
      */
     protected static function booted(): void

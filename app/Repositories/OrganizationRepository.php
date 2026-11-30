@@ -11,9 +11,12 @@ use App\Models\Organization;
 use App\Models\OrganizationRelationship;
 use App\Models\Person;
 use App\Models\User;
+use App\Support\CurrentOrganization;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
+use stdClass;
 
 /**
  * Reads organizations, subsidiary trees, and the caller's memberships.
@@ -22,6 +25,7 @@ final class OrganizationRepository
 {
     public function __construct(
         private ApprovalRepository $approvals,
+        private CurrentOrganization $currentOrganization,
     ) {
         // .
     }
@@ -103,16 +107,47 @@ final class OrganizationRepository
     }
 
     /**
+     * List the root tenant's subsidiary tree as parent options.
+     *
+     * The walk runs over ids and names instead of hydrating every organization,
+     * which keeps the create flyout cheap on a large tree.
+     *
+     * @return Collection<int, array{id: int, name: string}>
+     */
+    public function getSubsidiaryOptions(Organization $root): Collection
+    {
+        $topRootId = $root->root_organization_id ?? $root->getKey();
+
+        $relationships = OrganizationRelationship::query()
+            ->subsidiaries()
+            ->whereIn('organization_id', Organization::query()
+                ->where('root_organization_id', $topRootId)
+                ->orWhereKey($topRootId)
+                ->select('id'))
+            ->toBase()
+            ->orderBy('id')
+            ->get(['organization_id', 'stakeholder_id']);
+
+        $names = Organization::query()
+            ->whereIn('id', $relationships->pluck('stakeholder_id')->unique()->all())
+            ->pluck('name', 'id');
+
+        $options = collect();
+
+        $this->walkOptions($relationships->groupBy('organization_id'), $names, $root->getKey(), $options);
+
+        return $options;
+    }
+
+    /**
      * Build the organization settings list for the user.
      *
      * @return Collection<int, array{organization: Organization, role: ?Role, isCurrent: bool, canManage: bool, isLastOwner: bool, isDefault: bool, parent: ?Organization, kind: ?SubsidiaryKind, pendingApproval: ?ApprovalRequest, pendingRequest: ?ApprovalRequest}>
      */
-    public function getUsers(User $user, ?Organization $current): Collection
+    public function getOrganizationsForUser(User $user, ?Organization $current): Collection
     {
-        $organizations = $user->organizations();
-        $person = $user->person;
-        $personId = $person?->getKey();
-        $memberships = $this->membershipsFor($person, $organizations);
+        $person = $user->profile;
+        $organizations = $this->organizations($person);
 
         $parents = $organizations->isEmpty()
             ? collect()
@@ -124,13 +159,13 @@ final class OrganizationRepository
                 ->get()
                 ->keyBy('stakeholder_id');
 
-        $approvals = $person === null
-            ? collect()
-            : $this->approvals->getPendingForPerson($person);
+        $approvals = $this->approvals->getPendingForPerson($person);
 
-        $asApprover = $approvals->where('approver_person_id', $personId)->keyBy('organization_id');
-        $asRequester = $approvals->where('requester_person_id', $personId)->keyBy('organization_id');
-        $ownerCounts = $this->ownerCounts($memberships);
+        $asApprover = $approvals->where('approver_person_id', $person->getKey())->keyBy('organization_id');
+        $asRequester = $approvals->where('requester_person_id', $person->getKey())->keyBy('organization_id');
+
+        $memberships = $this->memberships($organizations);
+        $ownerCounts = $this->ownerCounts($organizations);
 
         return $organizations->map(function (Organization $organization) use ($current, $memberships, $parents, $asApprover, $asRequester, $ownerCounts): array {
             $membership = $memberships->get($organization->getKey());
@@ -196,35 +231,45 @@ final class OrganizationRepository
     }
 
     /**
+     * @return Collection<int, Organization>
+     */
+    private function organizations(Person $person): Collection
+    {
+        // The snapshot belongs to the authenticated user, so it is only valid
+        // for their own profile.
+        $authenticated = Auth::user()?->person;
+
+        if ($authenticated !== null && $person->is($authenticated)) {
+            $organizations = $this->currentOrganization->organizations();
+
+            if ($organizations->isNotEmpty()) {
+                return $organizations;
+            }
+        }
+
+        return $person->organizations;
+    }
+
+    /**
      * Load the user's membership rows for the listed organizations.
      *
      * @param  Collection<int, Organization>  $organizations
      * @return Collection<int, OrganizationRelationship>
      */
-    private function membershipsFor(?Person $person, Collection $organizations): Collection
+    private function memberships(Collection $organizations): Collection
     {
-        if ($person === null || $organizations->isEmpty()) {
-            return new Collection;
-        }
-
-        return OrganizationRelationship::query()
-            ->members()
-            ->whereStakeholderType($person->getMorphClass())
-            ->where('stakeholder_id', $person->getKey())
-            ->whereIn('organization_id', $organizations->pluck('id')->all())
-            ->get()
-            ->keyBy('organization_id');
+        return $organizations->pluck('stakeholder')->keyBy('organization_id');
     }
 
     /**
      * Count the active owners of every organization the user owns.
      *
-     * @param  Collection<int, OrganizationRelationship>  $memberships
+     * @param  Collection<int, Organization>  $organizations
      * @return Collection<int, int>
      */
-    private function ownerCounts(Collection $memberships): Collection
+    private function ownerCounts(Collection $organizations): Collection
     {
-        $organizationIds = $memberships
+        $organizationIds = $this->memberships($organizations)
             ->filter(fn (OrganizationRelationship $membership): bool => $membership->role?->isOwner() === true)
             ->keys()
             ->all();
@@ -243,6 +288,31 @@ final class OrganizationRepository
             ->groupBy('organization_id')
             ->selectRaw('organization_id, count(*) as aggregate')
             ->pluck('aggregate', 'organization_id');
+    }
+
+    /**
+     * Walk the subsidiary tree depth-first over ids and names.
+     *
+     * @param  Collection<int|string, Collection<int, stdClass>>  $byParent
+     * @param  Collection<int|string, string>  $names
+     * @param  Collection<int, array{id: int, name: string}>  $options
+     */
+    private function walkOptions(Collection $byParent, Collection $names, int $parentId, Collection $options): void
+    {
+        foreach ($byParent->get($parentId, []) as $relationship) {
+            $name = $names->get($relationship->stakeholder_id);
+
+            if ($name === null) {
+                continue;
+            }
+
+            $options->push([
+                'id' => (int) $relationship->stakeholder_id,
+                'name' => $name,
+            ]);
+
+            $this->walkOptions($byParent, $names, (int) $relationship->stakeholder_id, $options);
+        }
     }
 
     /**

@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Pennant\Feature as PennantFeature;
+use Livewire\Blaze\Blaze;
 use Livewire\Livewire;
 
 /**
@@ -40,6 +41,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Compile the project's anonymous components (Flux handles its own).
+        Blaze::optimize()->in(resource_path('views/components'));
+
         // Re-check password confirmation on Livewire requests to routes that use it.
         Livewire::addPersistentMiddleware(RequirePassword::class);
 

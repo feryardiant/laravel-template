@@ -90,7 +90,7 @@ final class CreateContact
                         'finish_date' => null,
                     ]);
 
-                    $period = $this->timeline->open($existing->refresh());
+                    $period = $this->timeline->open($existing);
 
                     event(new ContactRenewed($tenant, $actor, $stakeholder, $role, $this->contactAuditFields($data), $period));
 
@@ -182,7 +182,7 @@ final class CreateContact
      */
     private function attach(Organization $tenant, Organization|Person $stakeholder, OrganizationRelationshipType $role, array $data): OrganizationRelationshipPeriod
     {
-        OrganizationRelationship::create([
+        $relationship = OrganizationRelationship::create([
             'organization_id' => $tenant->getKey(),
             'stakeholder_type' => $stakeholder->getMorphClass(),
             'stakeholder_id' => $stakeholder->getKey(),
@@ -191,13 +191,6 @@ final class CreateContact
             'start_date' => $data['start_date'] ?? null,
             'finish_date' => $data['finish_date'] ?? null,
         ]);
-
-        $relationship = OrganizationRelationship::query()
-            ->forOrganization($tenant)
-            ->forStakeholder($stakeholder)
-            ->externals()
-            ->latest('id')
-            ->firstOrFail();
 
         return $this->timeline->open($relationship);
     }

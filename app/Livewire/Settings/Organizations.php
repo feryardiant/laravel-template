@@ -55,7 +55,7 @@ class Organizations extends Component
         /** @var User $user */
         $user = Auth::user();
 
-        return app(OrganizationRepository::class)->getUsers($user, $this->currentOrganization());
+        return app(OrganizationRepository::class)->getOrganizationsForUser($user, $this->currentOrganization());
     }
 
     /**

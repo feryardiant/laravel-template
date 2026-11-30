@@ -15,6 +15,14 @@ use Illuminate\Database\Eloquent\Collection;
  */
 final class RelationshipRepository
 {
+    public function contactExists(Organization $organization, Organization|Person $contact): bool
+    {
+        return OrganizationRelationship::query()
+            ->forOrganization($organization)
+            ->forContact($contact)
+            ->exists();
+    }
+
     /**
      * List a member's membership stints.
      *
@@ -31,14 +39,14 @@ final class RelationshipRepository
     }
 
     /**
-     * List a contact relationship's stints.
+     * List a relationship's stints.
      *
      * @return Collection<int, OrganizationRelationshipPeriod>
      */
-    public function getForContact(OrganizationRelationship $contact): Collection
+    public function getForRelationship(OrganizationRelationship $contact): Collection
     {
         return OrganizationRelationshipPeriod::query()
-            ->forContact($contact)
+            ->forRelationship($contact)
             ->with('actor')
             ->latestFirst()
             ->get();
