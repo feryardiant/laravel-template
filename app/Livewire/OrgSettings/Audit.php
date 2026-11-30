@@ -146,6 +146,6 @@ class Audit extends Component
         /** @var User $user */
         $user = Auth::user();
 
-        return $user->timezoneOrDefault();
+        return $user->timezone;
     }
 }

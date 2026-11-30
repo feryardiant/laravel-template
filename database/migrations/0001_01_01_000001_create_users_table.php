@@ -19,8 +19,6 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
-            $table->string('locale', 5)->nullable();
-            $table->string('timezone', 64)->nullable();
             $table->json('preferences')->nullable();
             $table->rememberToken();
             $table->timestamps();

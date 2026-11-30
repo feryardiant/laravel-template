@@ -155,7 +155,7 @@
                                         >
                                             <flux:avatar
                                                 size="sm"
-                                                :initials="$stakeholder->initials()"
+                                                :name="$stakeholder->name"
                                                 :src="$isOrganization ? $stakeholder->logo_url : $stakeholder->photo_url"
                                             />
                                         </span>

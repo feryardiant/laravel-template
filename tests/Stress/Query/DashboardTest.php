@@ -37,7 +37,7 @@ describe('Query plans', function (): void {
 
     it('explains the dashboard range counts', function (): void {
         /** @var TestCase $this */
-        $range = DateRange::defaultWeek($this->benchOwner()->timezoneOrDefault());
+        $range = DateRange::defaultWeek($this->benchOwner()->timezone);
         $bench = $this->bench();
 
         /** @var TestCase $this */

@@ -6,7 +6,7 @@
     >
         <x-slot:avatar>
             <flux:avatar
-                :initials="$current?->initials() ?? ''"
+                :name="$current?->name"
                 :src="$current?->logo_url"
                 size="sm"
             />
@@ -15,7 +15,7 @@
 
     <flux:menu class="w-56">
         <div class="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
-            <flux:avatar :initials="$current?->initials() ?? ''" size="sm" />
+            <flux:avatar :name="$current?->name" size="sm" />
 
             <div class="grid flex-1 text-start text-sm leading-tight">
                 <flux:heading class="truncate">{{ $current?->name ?? __('No organization') }}</flux:heading>

@@ -29,14 +29,14 @@
                         >
                             <div class="flex min-w-0 items-center gap-3">
                                 <flux:avatar
-                                    :initials="$organization->initials()"
+                                    :name="$organization->name"
                                     :src="$organization->logo_url"
                                     :tooltip="$parent !== null ? __(':kind of :name', ['kind' => $kind?->label() ?? __('Subsidiary'), 'name' => $parent->name]) : null"
                                 >
                                     @if ($parent !== null)
                                         <x-slot:badge>
                                             <flux:avatar
-                                                :initials="$parent->initials()"
+                                                :name="$parent->name"
                                                 :src="$parent->logo_url"
                                                 class="size-3 text-[6px]"
                                             />

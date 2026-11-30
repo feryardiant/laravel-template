@@ -22,7 +22,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
-use Illuminate\Support\Str;
 
 /**
  * Individual entity and its personal relationships.
@@ -151,18 +150,6 @@ class Person extends Entity implements HasAddresses
     {
         return $this->organizations()->wherePivot('is_primary', true)->first()
             ?? $this->organizations()->first();
-    }
-
-    /**
-     * Get the person's initials.
-     */
-    public function initials(): string
-    {
-        $initials = Str::initials($this->name, true);
-
-        return Str::length($initials) > 1
-            ? Str::substr($initials, 0, 1).Str::substr($initials, -1)
-            : $initials;
     }
 
     /**

@@ -18,7 +18,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * Business entity that relates to other organizations and people.
@@ -193,18 +192,6 @@ class Organization extends Entity implements HasAddress
     public function isRootTenant(): bool
     {
         return $this->is_tenant && $this->root_organization_id === null;
-    }
-
-    /**
-     * Get the organization's initials.
-     */
-    public function initials(): string
-    {
-        $initials = Str::initials($this->name, true);
-
-        return Str::length($initials) > 1
-            ? Str::substr($initials, 0, 1).Str::substr($initials, -1)
-            : $initials;
     }
 
     /**
