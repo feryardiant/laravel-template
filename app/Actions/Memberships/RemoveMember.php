@@ -9,6 +9,7 @@ use App\Actions\Relationships\RelationshipTimeline;
 use App\Enums\RelationshipPeriodReason;
 use App\Events\Memberships\MemberRemoved;
 use App\Models\Organization;
+use App\Models\OrganizationRelationship;
 use App\Models\Person;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
@@ -78,7 +79,24 @@ final class RemoveMember
                 );
             }
 
-            $organization->members()->detach($removed->modelKeys());
+            OrganizationRelationship::query()
+                ->forOrganization($organization)
+                ->whereStakeholderType((new Person)->getMorphClass())
+                ->members()
+                ->whereIn('stakeholder_id', $removed->modelKeys())
+                ->delete();
+
+            // One grouped read for the event payload instead of one exists()
+            // per person.
+            $remaining = OrganizationRelationship::query()
+                ->whereStakeholderType((new Person)->getMorphClass())
+                ->members()
+                ->started()
+                ->notExpired()
+                ->whereIn('stakeholder_id', $removed->modelKeys())
+                ->distinct()
+                ->pluck('stakeholder_id')
+                ->flip();
 
             $this->approvals->invalidateInvolving(
                 $organization,
@@ -94,7 +112,7 @@ final class RemoveMember
                     $actor,
                     $person,
                     $actor === null ? 'system' : 'manager',
-                    ! $person->organizations()->exists(),
+                    ! $remaining->has($person->getKey()),
                     $periods[$person->getKey()] ?? null
                 ));
             }
