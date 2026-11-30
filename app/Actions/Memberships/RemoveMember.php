@@ -93,6 +93,7 @@ final class RemoveMember
                 ->members()
                 ->started()
                 ->notExpired()
+                ->whereIn('organization_id', Organization::query()->select('id'))
                 ->whereIn('stakeholder_id', $removed->modelKeys())
                 ->distinct()
                 ->pluck('stakeholder_id')
