@@ -20,13 +20,24 @@ it('updates the dashboard in place when the date range changes', function () {
         ->desktop()
         ->assertScript(<<<'JS'
             (() => {
-                window.__snapshots = [...document.querySelectorAll('[wire\\:id]')]
-                    .map((el) => el.getAttribute('wire:snapshot'))
-                    .join('|');
+                window.__dashboardRoots = () => [...document.querySelectorAll('[wire\\:id]')].filter((el) => {
+                    try {
+                        return JSON.parse(el.getAttribute('wire:snapshot')).memo.name === 'dashboard';
+                    } catch {
+                        return false;
+                    }
+                });
+
+                const root = window.__dashboardRoots()[0] ?? null;
+
+                window.__dashboard = {
+                    id: root?.getAttribute('wire:id') ?? null,
+                    snapshot: root?.getAttribute('wire:snapshot') ?? null,
+                };
 
                 document.querySelector('[data-ui-trigger]').click();
 
-                return true;
+                return window.__dashboard.id !== null;
             })()
             JS)
         ->wait(0.4)
@@ -44,11 +55,14 @@ it('updates the dashboard in place when the date range changes', function () {
         ->wait(1.2)
         ->assertScript(<<<'JS'
             (() => {
-                const snapshots = [...document.querySelectorAll('[wire\\:id]')]
-                    .map((el) => el.getAttribute('wire:snapshot'));
+                const roots = window.__dashboardRoots();
 
-                return snapshots.every((snapshot) => snapshot && JSON.parse(snapshot)) &&
-                    snapshots.join('|') !== window.__snapshots;
+                if (roots.length !== 1) {
+                    return `expected one dashboard root, found ${roots.length}`;
+                }
+
+                return roots[0].getAttribute('wire:id') === window.__dashboard.id &&
+                    roots[0].getAttribute('wire:snapshot') !== window.__dashboard.snapshot;
             })()
             JS)
         ->assertNoJavaScriptErrors();
