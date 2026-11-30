@@ -2,7 +2,6 @@
     'shape' => 'circle',
     'url' => null,
     'alt' => null,
-    'on-click' => null,
     'remove' => null,
 ])
 
