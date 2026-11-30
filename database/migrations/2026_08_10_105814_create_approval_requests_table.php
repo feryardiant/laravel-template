@@ -34,6 +34,7 @@ return new class extends Migration
 
             $table->index(['organization_id', 'status']);
             $table->index(['approver_person_id', 'status']);
+            $table->index(['requester_person_id', 'status'], 'approval_requests_requester_status_idx');
         });
 
         $connection = DB::connection();

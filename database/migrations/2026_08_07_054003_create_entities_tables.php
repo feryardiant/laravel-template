@@ -84,6 +84,13 @@ return new class extends Migration
                 ['stakeholder_type', 'stakeholder_id', 'type', 'is_primary'],
                 'org_relationship_primary_unique',
             );
+
+            // Tenant-scoped relationship reads (contact lists, counts, the
+            // subsidiary tree) and the period windows they filter on.
+            $table->index(['organization_id', 'type'], 'org_rel_org_type_idx');
+            $table->index(['organization_id', 'type', 'finish_date'], 'org_rel_org_type_finish_idx');
+            $table->index(['organization_id', 'type', 'start_date'], 'org_rel_org_type_start_idx');
+            $table->index(['stakeholder_type', 'type', 'organization_id'], 'org_rel_stakeholder_type_type_idx');
         });
 
         $connection = DB::connection();
