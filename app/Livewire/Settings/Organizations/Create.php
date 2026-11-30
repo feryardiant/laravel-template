@@ -23,7 +23,7 @@ use Livewire\Component;
 use Livewire\WithFileUploads;
 
 /**
- * @property-read Collection<int, Organization> $parentOrganizations
+ * @property-read Collection<int, array{id: int, name: string}> $parentOptions
  * @property-read list<SubsidiaryKind> $kinds
  */
 class Create extends Component
@@ -81,15 +81,29 @@ class Create extends Component
     /**
      * Organizations that can act as the parent.
      *
-     * @return Collection<int, Organization>
+     * @return Collection<int, array{id: int, name: string}>
      */
     #[Computed]
-    public function parentOrganizations(): Collection
+    public function parentOptions(): Collection
     {
         /** @var User $user */
         $user = Auth::user();
 
-        return app(OrganizationRepository::class)->getCreatable($user, $this->internal);
+        if ($this->internal) {
+            $root = Organization::query()->rootTenant()->first();
+
+            return $root === null
+                ? collect()
+                : app(OrganizationRepository::class)->getSubsidiaryOptions($root);
+        }
+
+        return app(OrganizationRepository::class)
+            ->getCreatable($user, internal: false)
+            ->map(fn (Organization $organization): array => [
+                'id' => (int) $organization->getKey(),
+                'name' => $organization->name,
+            ])
+            ->values();
     }
 
     /**
@@ -111,9 +125,8 @@ class Create extends Component
         /** @var User $user */
         $user = Auth::user();
 
-        // The parent list is only needed when a parent was actually picked; for
-        // the default (directly under the root) it would rebuild the whole tree.
-        $parents = $this->parentId === null ? null : $this->parentOrganizations();
+        // The parent list is only needed when a parent was actually picked.
+        $parents = $this->parentId === null ? null : $this->parentOptions();
 
         $validated = $this->validate([
             'name' => $this->nameRules(),
@@ -126,9 +139,9 @@ class Create extends Component
             'logo' => ['nullable', 'image', 'max:2048'],
         ]);
 
-        $parent = $validated['parentId'] === null || $parents === null
+        $parent = $validated['parentId'] === null
             ? null
-            : $parents->firstWhere('id', (int) $validated['parentId']);
+            : Organization::query()->findOrFail((int) $validated['parentId']);
 
         if ($this->internal) {
             $root = Organization::query()->rootTenant()->first();

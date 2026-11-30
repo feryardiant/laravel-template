@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use stdClass;
 
 /**
  * Reads organizations, subsidiary trees, and the caller's memberships.
@@ -103,6 +104,39 @@ final class OrganizationRepository
         $this->walk($root, $relationships->groupBy('organization_id')->toBase(), $organizations, 0, $rows);
 
         return $rows;
+    }
+
+    /**
+     * List the root tenant's subsidiary tree as parent options.
+     *
+     * The walk runs over ids and names instead of hydrating every organization,
+     * which keeps the create flyout cheap on a large tree.
+     *
+     * @return Collection<int, array{id: int, name: string}>
+     */
+    public function getSubsidiaryOptions(Organization $root): Collection
+    {
+        $topRootId = $root->root_organization_id ?? $root->getKey();
+
+        $relationships = OrganizationRelationship::query()
+            ->subsidiaries()
+            ->whereIn('organization_id', Organization::query()
+                ->where('root_organization_id', $topRootId)
+                ->orWhereKey($topRootId)
+                ->select('id'))
+            ->toBase()
+            ->orderBy('id')
+            ->get(['organization_id', 'stakeholder_id']);
+
+        $names = Organization::query()
+            ->whereIn('id', $relationships->pluck('stakeholder_id')->unique()->all())
+            ->pluck('name', 'id');
+
+        $options = collect();
+
+        $this->walkOptions($relationships->groupBy('organization_id'), $names, $root->getKey(), $options);
+
+        return $options;
     }
 
     /**
@@ -254,6 +288,31 @@ final class OrganizationRepository
             ->groupBy('organization_id')
             ->selectRaw('organization_id, count(*) as aggregate')
             ->pluck('aggregate', 'organization_id');
+    }
+
+    /**
+     * Walk the subsidiary tree depth-first over ids and names.
+     *
+     * @param  Collection<int|string, Collection<int, stdClass>>  $byParent
+     * @param  Collection<int|string, string>  $names
+     * @param  Collection<int, array{id: int, name: string}>  $options
+     */
+    private function walkOptions(Collection $byParent, Collection $names, int $parentId, Collection $options): void
+    {
+        foreach ($byParent->get($parentId, []) as $relationship) {
+            $name = $names->get($relationship->stakeholder_id);
+
+            if ($name === null) {
+                continue;
+            }
+
+            $options->push([
+                'id' => (int) $relationship->stakeholder_id,
+                'name' => $name,
+            ]);
+
+            $this->walkOptions($byParent, $names, (int) $relationship->stakeholder_id, $options);
+        }
     }
 
     /**

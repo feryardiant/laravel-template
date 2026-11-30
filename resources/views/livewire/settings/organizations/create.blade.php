@@ -23,7 +23,7 @@
             autocomplete="off"
         />
 
-        @if ($showModal && $this->parentOrganizations->isNotEmpty())
+        @if ($showModal && $this->parentOptions->isNotEmpty())
             <x-ui.select
                 wire:model.live="parentId"
                 :label="__('Parent organization')"
@@ -31,9 +31,9 @@
                 :placeholder="$internal ? __('Root tenant') : __('No parent')"
                 clearable
             >
-                @foreach ($this->parentOrganizations as $organization)
-                    <x-ui.select.option :value="$organization->getKey()">
-                        {{ $organization->name }}
+                @foreach ($this->parentOptions as $option)
+                    <x-ui.select.option :value="$option['id']">
+                        {{ $option['name'] }}
                     </x-ui.select.option>
                 @endforeach
             </x-ui.select>
