@@ -48,11 +48,14 @@ class Index extends Component
 
     public function render(): View
     {
+        if ($this->currentOrganization() === null) {
+            return view('livewire.dashboard.empty')->title(__('Home'));
+        }
+
         $timezone = $this->timezone();
 
         /** @disregard P1013 */
         return view('livewire.dashboard.index', [
-            'organization' => $this->currentOrganization(),
             'today' => CarbonImmutable::now($timezone)->toDateString(),
             'timezone' => $timezone,
         ])->title(__('Home'));
