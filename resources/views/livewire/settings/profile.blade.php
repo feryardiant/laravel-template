@@ -9,20 +9,21 @@
                 </flux:callout>
             @endunless
 
-            @if ($this->canEditOwnProfile)
-                <x-ui.file-upload wire:model="avatar" accept="image/*" :label="__('User avatar')">
-                    <x-ui.file-upload.avatar :url="$avatar ?? $this->avatarPreviewUrl" remove="clearAvatar" />
-                </x-ui.file-upload>
+            <x-ui.file-upload wire:model="avatar" accept="image/*" :label="__('User avatar')" :disabled="! $this->canEditOwnProfile">
+                <x-ui.file-upload.avatar
+                    :url="$avatar ?? $this->avatarPreviewUrl"
+                    :name="$name"
+                    :disabled="! $this->canEditOwnProfile"
+                    remove="clearAvatar"
+                />
+            </x-ui.file-upload>
 
+            @if ($this->canEditOwnProfile)
                 <flux:input wire:model="name" :label="__('Name')" type="text" required autofocus autocomplete="name" />
             @else
-                <div class="flex items-center gap-3">
-                    <flux:avatar :src="$this->avatarPreviewUrl" :initials="auth()->user()->initials()" size="lg" />
-
-                    <div>
-                        <flux:text>{{ __('Name') }}</flux:text>
-                        <flux:heading>{{ $name }}</flux:heading>
-                    </div>
+                <div>
+                    <flux:text>{{ __('Name') }}</flux:text>
+                    <flux:heading>{{ $name }}</flux:heading>
                 </div>
             @endif
 

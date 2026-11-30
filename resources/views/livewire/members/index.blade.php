@@ -163,7 +163,7 @@
                                         >
                                             <flux:avatar
                                                 size="sm"
-                                                :initials="$member->initials()"
+                                                :name="$member->name"
                                                 :src="$member->photo_url"
                                             />
                                         </span>

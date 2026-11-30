@@ -31,7 +31,6 @@
                 <span class="relative inline-flex">
                     <flux:avatar
                         :name="auth()->user()->name"
-                        :initials="auth()->user()->initials()"
                         :src="auth()->user()->avatar_url"
                         circle
                         size="sm"
@@ -50,7 +49,6 @@
             <div class="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
                 <flux:avatar
                     :name="auth()->user()->name"
-                    :initials="auth()->user()->initials()"
                     :src="auth()->user()->avatar_url"
                     circle
                 />

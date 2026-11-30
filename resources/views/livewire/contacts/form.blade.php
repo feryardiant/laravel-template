@@ -13,7 +13,12 @@
         <flux:field>
             <flux:label>{{ __('Photo') }}</flux:label>
             <div>
-                <flux:avatar size="lg" :src="$this->photoPreviewUrl" />
+                <x-ui.file-upload.avatar
+                    :url="$this->photoPreviewUrl"
+                    :name="$name"
+                    shape="rounded"
+                    disabled
+                />
             </div>
             <flux:description>
                 {{ $this->reusing
@@ -23,7 +28,7 @@
         </flux:field>
     @else
         <x-ui.file-upload wire:model="photo" accept="image/*" :label="__('Photo')">
-            <x-ui.file-upload.avatar :url="$photo ?? $this->photoPreviewUrl" shape="rounded" remove="clearPhoto" />
+            <x-ui.file-upload.avatar :url="$photo ?? $this->photoPreviewUrl" :name="$name" shape="rounded" remove="clearPhoto" />
         </x-ui.file-upload>
     @endif
 

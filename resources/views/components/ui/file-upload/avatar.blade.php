@@ -2,7 +2,9 @@
     'shape' => 'circle',
     'url' => null,
     'alt' => null,
+    'name' => null,
     'remove' => null,
+    'disabled' => false,
 ])
 
 @php
@@ -15,7 +17,16 @@
     }
 @endphp
 
-<div class="relative w-fit">
+@if ($disabled)
+    <flux:avatar
+        :name="$name"
+        :src="$previewUrl"
+        :alt="$alt"
+        :circle="$shape === 'circle'"
+        class="{{ $shape === 'rounded' ? 'size-24 rounded-xl' : 'size-24' }}"
+    />
+@else
+    <div class="relative w-fit">
     <x-ui.file-upload.dropzone bare {{ $attributes->except(['bare']) }}>
         <div
             @class([
@@ -50,4 +61,5 @@
             <flux:icon name="arrow-up-circle" variant="solid" class="size-6 text-zinc-500" />
         </span>
     @endif
-</div>
+    </div>
+@endif

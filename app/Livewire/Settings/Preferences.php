@@ -34,7 +34,7 @@ class Preferences extends Component
             ? (string) config('app.default_locale')
             : $locale->value;
 
-        $this->timezone = $user->timezone ?? 'UTC';
+        $this->timezone = $user->timezone;
     }
 
     public function render(): View

@@ -21,7 +21,6 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
 /**
@@ -30,7 +29,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $handle
  * @property string $email
  * @property Locale|null $locale
- * @property string|null $timezone
+ * @property string $timezone
  * @property array<string, mixed>|null $preferences
  * @property Carbon|null $email_verified_at
  * @property string $password
@@ -83,7 +82,6 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     protected function casts(): array
     {
         return [
-            'locale' => Locale::class,
             'preferences' => AsUserPreference::class,
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
@@ -158,6 +156,54 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     }
 
     /**
+     * Get the user's preferred locale from their preferences.
+     *
+     * @return Attribute<Locale|null, Locale|string|null>
+     */
+    protected function locale(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): ?Locale => Locale::tryFrom((string) ($this->preferences['locale'] ?? '')),
+            set: function (Locale|string|null $value): array {
+                $preferences = $this->preferences ?? [];
+
+                if ($value === null) {
+                    unset($preferences['locale']);
+                } else {
+                    $preferences['locale'] = $value instanceof Locale ? $value->value : $value;
+                }
+
+                // Returned keys are merged raw, bypassing the preferences cast.
+                return ['preferences' => $preferences === [] ? null : json_encode($preferences, JSON_THROW_ON_ERROR)];
+            },
+        );
+    }
+
+    /**
+     * Get the user's timezone from their preferences, falling back to UTC.
+     *
+     * @return Attribute<string, string|null>
+     */
+    protected function timezone(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): string => $this->preferences['timezone'] ?? 'UTC',
+            set: function (?string $value): array {
+                $preferences = $this->preferences ?? [];
+
+                if ($value === null) {
+                    unset($preferences['timezone']);
+                } else {
+                    $preferences['timezone'] = $value;
+                }
+
+                // Returned keys are merged raw, bypassing the preferences cast.
+                return ['preferences' => $preferences === [] ? null : json_encode($preferences, JSON_THROW_ON_ERROR)];
+            },
+        );
+    }
+
+    /**
      * Get the organizations the user is currently a member of.
      *
      * @return Collection<int, Organization>
@@ -165,18 +211,6 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function organizations(): Collection
     {
         return $this->person?->organizations()->get() ?? new Collection;
-    }
-
-    /**
-     * Get the user's initials
-     */
-    public function initials(): string
-    {
-        $initials = Str::initials($this->name, true);
-
-        return Str::length($initials) > 1
-            ? Str::substr($initials, 0, 1).Str::substr($initials, -1)
-            : $initials;
     }
 
     /**
@@ -192,19 +226,9 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
      */
     public function preferredLocale(): string
     {
-        $locale = $this->locale;
+        $locale = Locale::tryFrom((string) ($this->preferences['locale'] ?? ''));
 
-        return $locale === null
-            ? (string) config('app.default_locale')
-            : $locale->value;
-    }
-
-    /**
-     * Get the user's timezone, falling back to UTC.
-     */
-    public function timezoneOrDefault(): string
-    {
-        return $this->timezone ?? 'UTC';
+        return $locale === null ? (string) config('app.default_locale') : $locale->value;
     }
 
     /**

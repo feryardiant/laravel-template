@@ -232,3 +232,13 @@ it('renders a placeholder or preview avatar with the matching remove action', fu
         ->toContain('aria-label="'.__('ui.file-upload.remove').'"')
         ->toContain('aria-label="Change avatar"');
 });
+
+it('renders a static avatar instead of a dropzone when disabled', function () {
+    /** @var TestCase $this */
+    $view = (string) $this->blade('<x-ui.file-upload.avatar url="/storage/avatar.png" name="Jane Doe" disabled />');
+
+    expect($view)->toContain('data-flux-avatar')
+        ->toContain('src="/storage/avatar.png"')
+        ->not->toContain('data-ui-dropzone')
+        ->not->toContain('wire:click="clearAvatar"');
+});

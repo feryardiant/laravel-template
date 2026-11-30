@@ -49,6 +49,7 @@ class Index extends Component
     public function render(): View
     {
         if ($this->currentOrganization() === null) {
+            /** @disregard P1013 */
             return view('livewire.dashboard.empty')->title(__('Home'));
         }
 
@@ -134,6 +135,6 @@ class Index extends Component
         /** @var User $user */
         $user = Auth::user();
 
-        return $user->timezoneOrDefault();
+        return $user->timezone;
     }
 }

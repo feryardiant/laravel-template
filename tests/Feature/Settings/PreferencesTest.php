@@ -40,9 +40,11 @@ test('unverified users are redirected from the preferences page', function () {
 
 test('locale can be updated without changing the timezone', function () {
     actingAs($user = User::factory()->create([
-        'locale' => Locale::Indonesian,
-        'timezone' => 'Asia/Jakarta',
-        'preferences' => ['appearance' => 'dark'],
+        'preferences' => [
+            'locale' => Locale::Indonesian->value,
+            'timezone' => 'Asia/Jakarta',
+            'appearance' => 'dark',
+        ],
     ]));
 
     patchJson(route('preferences.update'), ['locale' => Locale::English->value])
@@ -53,7 +55,7 @@ test('locale can be updated without changing the timezone', function () {
     expect($user->refresh())
         ->locale->toBe(Locale::English)
         ->timezone->toBe('Asia/Jakarta')
-        ->preferences->toBe(['appearance' => 'dark']);
+        ->and($user->preferences['appearance'])->toBe('dark');
 });
 
 test('timezone can be updated without changing the locale', function () {
@@ -74,9 +76,12 @@ test('timezone can be updated without changing the locale', function () {
 
 test('appearance can be updated without changing other preferences', function () {
     actingAs($user = User::factory()->create([
-        'locale' => Locale::English,
-        'timezone' => 'Asia/Jakarta',
-        'preferences' => ['appearance' => 'light', 'sidebar' => 'collapsed'],
+        'preferences' => [
+            'locale' => Locale::English->value,
+            'timezone' => 'Asia/Jakarta',
+            'appearance' => 'light',
+            'sidebar' => 'collapsed',
+        ],
     ]));
 
     patchJson(route('preferences.update'), ['appearance' => 'dark'])
@@ -88,7 +93,8 @@ test('appearance can be updated without changing other preferences', function ()
     expect($user->refresh())
         ->locale->toBe(Locale::English)
         ->timezone->toBe('Asia/Jakarta')
-        ->preferences->toBe(['appearance' => 'dark', 'sidebar' => 'collapsed']);
+        ->and($user->preferences['appearance'])->toBe('dark')
+        ->and($user->preferences['sidebar'])->toBe('collapsed');
 });
 
 test('the saved appearance is applied on page load', function () {

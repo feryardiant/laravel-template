@@ -35,7 +35,7 @@
         />
     @else
         <div class="flex items-center gap-3">
-            <flux:avatar :initials="$person?->initials()" :src="$this->photoPreviewUrl" />
+            <flux:avatar :name="$person?->name" :src="$this->photoPreviewUrl" />
 
             <div>
                 <flux:text>{{ __('Name') }}</flux:text>

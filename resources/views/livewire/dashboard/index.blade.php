@@ -122,7 +122,7 @@
                 @forelse ($this->recentMembers as $member)
                     <div wire:key="recent-member-{{ $member->id }}" class="flex items-center justify-between gap-3">
                         <div class="flex min-w-0 items-center gap-3">
-                            <flux:avatar size="sm" :initials="$member->initials()" :src="$member->photo_url" />
+                            <flux:avatar size="sm" :name="$member->name" :src="$member->photo_url" />
 
                             <div class="min-w-0">
                                 <a

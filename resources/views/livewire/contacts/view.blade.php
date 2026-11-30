@@ -2,7 +2,7 @@
     <x-slot:leading>
         <flux:avatar
             size="lg"
-            :initials="$stakeholder->initials()"
+            :name="$stakeholder->name"
             :src="$isOrganization ? $stakeholder->logo_url : $stakeholder->photo_url"
         />
     </x-slot:leading>
