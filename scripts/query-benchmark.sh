@@ -127,6 +127,21 @@ drop_db() {
     psql_super -c "DROP DATABASE IF EXISTS \"$1\";" 2>/dev/null || true
 }
 
+# Copies belong to this script; a crash or an earlier --keep run may have left
+# them behind, including the queue variants a later --sync-only run won't touch.
+sweep_previous_copies() {
+    local suffix db
+
+    for suffix in read write bulk write_approval write_q bulk_q write_approval_q; do
+        db="${TEMPLATE}_${suffix}"
+
+        if db_exists "$db"; then
+            say "dropping leftover $db"
+            drop_db "$db"
+        fi
+    done
+}
+
 create_copy() {
     local db=$1
 
@@ -369,6 +384,8 @@ TENANT_COUNT=$(docker exec "$PG_CONTAINER" psql -U "$PG_USER" -d "$TEMPLATE" -tA
 say "template $TEMPLATE: ${TENANT_COUNT} tenants"
 say "clearing config cache"
 php artisan config:clear >/dev/null
+
+sweep_previous_copies
 
 : >"$TMP_DIR/sync.tsv"
 : >"$TMP_DIR/queue.tsv"
