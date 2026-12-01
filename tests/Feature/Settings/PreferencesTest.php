@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Actions\Memberships\CreateMember;
 use App\Enums\Locale;
 use App\Livewire\Settings\Preferences;
 use App\Models\Organization;
 use App\Models\User;
+use App\Support\CurrentOrganization;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 
@@ -115,6 +117,50 @@ test('updating a user preference does not copy the workspace defaults', function
     expect($user->preferences->toArray())->toBe([
         'appearance' => 'dark',
         'locale' => Locale::English->value,
+        'timezone' => 'Asia/Jakarta',
+    ]);
+});
+
+test('updating a user preference across workspaces', function () {
+    $first = Organization::factory()->createOne([
+        'locale' => Locale::English,
+        'timezone' => 'UTC',
+    ]);
+
+    $second = Organization::factory()->createOne([
+        'locale' => Locale::Indonesian,
+        'timezone' => 'UTC',
+    ]);
+
+    $user = actingAsMember($first);
+
+    Livewire::test(Preferences::class)
+        ->set('locale', Locale::Indonesian)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $user = $user->refresh();
+
+    expect($user->preferences->values)->toBe(['locale' => Locale::Indonesian->value]);
+
+    app(CreateMember::class)->attach($second, $user->person, startDate: now());
+    session([CurrentOrganization::SESSION_KEY => $second->getKey()]);
+
+    Livewire::test(Preferences::class)
+        ->set('timezone', 'Asia/Jakarta')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $user = $user->refresh();
+
+    expect($user->preferences->values)->toBe([
+        'locale' => Locale::Indonesian->value,
+        'timezone' => 'Asia/Jakarta',
+    ]);
+
+    expect($user->preferences->toArray())->toBe([
+        'appearance' => 'system',
+        'locale' => Locale::Indonesian->value,
         'timezone' => 'Asia/Jakarta',
     ]);
 });

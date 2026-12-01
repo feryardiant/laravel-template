@@ -48,19 +48,19 @@ final readonly class Preferences implements Arrayable, JsonSerializable
      */
     public function merge(array $values): self
     {
-        $values = array_filter([...$this->values, ...$values], function ($value, $key) {
-            if (empty($value)) {
-                return false;
+        $merged = $this->values;
+
+        foreach ($values as $key => $value) {
+            if (empty($value) || ($this->defaults[$key] ?? null) === $value) {
+                unset($merged[$key]);
+
+                continue;
             }
 
-            if (! \array_key_exists($key, $this->defaults)) {
-                return true;
-            }
+            $merged[$key] = $value;
+        }
 
-            return ($this->defaults[$key] ?? null) !== $value;
-        }, ARRAY_FILTER_USE_BOTH);
-
-        return new self($values, $this->defaults);
+        return new self($merged, $this->defaults);
     }
 
     /**
