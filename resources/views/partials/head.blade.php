@@ -15,7 +15,7 @@
 @fluxAppearance
 
 @auth
-    @php($appearance = auth()->user()->preferences['appearance'] ?? null)
+    @php($appearance = auth()->user()->rawPreferences()['appearance'] ?? null)
 
     @if ($appearance !== null)
         <script>

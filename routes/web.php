@@ -6,7 +6,6 @@ use App\Http\Controllers\ApprovalRequestLinkController;
 use App\Http\Controllers\ContactLookupController;
 use App\Http\Controllers\NotificationPollerController;
 use App\Http\Controllers\StoredFileController;
-use App\Http\Controllers\UpdatePreferencesController;
 use App\Http\Controllers\VerifyNewUserEmailController;
 use App\Livewire\Contacts\Index as ContactIndex;
 use App\Livewire\Contacts\View as ContactView;
@@ -46,6 +45,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::redirect('', 'org-settings/general');
 
         Route::livewire('general', OrgSettings\General::class)->name('org-settings.general');
+        Route::livewire('preferences', OrgSettings\Preferences::class)->name('org-settings.preferences');
         Route::livewire('features', OrgSettings\Features::class)->name('org-settings.features');
         Route::livewire('subsidiaries', OrgSettings\Subsidiaries::class)->name('org-settings.subsidiaries');
         Route::livewire('approval-history', OrgSettings\ApprovalHistory::class)->name('org-settings.approval-history');
@@ -67,7 +67,6 @@ Route::middleware(['auth'])->group(function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('settings/preferences', Preferences::class)->name('preferences.edit');
-    Route::patch('settings/preferences', UpdatePreferencesController::class)->name('preferences.update');
 
     Route::get('settings/organizations/approvals/{approval}', ApprovalRequestLinkController::class)
         ->middleware('signed')

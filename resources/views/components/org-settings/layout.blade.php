@@ -8,6 +8,7 @@
             @if ($organization !== null)
                 @can('update', $organization)
                     <flux:navlist.item :href="route('org-settings.general')" wire:navigate>{{ __('General') }}</flux:navlist.item>
+                    <flux:navlist.item :href="route('org-settings.preferences')" wire:navigate>{{ __('Preferences') }}</flux:navlist.item>
                 @endcan
                 @can('manageFeatures', $organization)
                     <flux:navlist.item :href="route('org-settings.features')" wire:navigate>{{ __('Features') }}</flux:navlist.item>

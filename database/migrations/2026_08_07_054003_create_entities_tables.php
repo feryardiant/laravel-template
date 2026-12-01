@@ -54,6 +54,7 @@ return new class extends Migration
             $table->string('name');
             $table->string('summary')->nullable();
             $table->string('logo_url')->nullable();
+            $table->json('preferences')->nullable();
 
             $table->timestamps();
             $table->softDeletes();

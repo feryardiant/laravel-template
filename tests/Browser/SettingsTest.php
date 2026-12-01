@@ -26,7 +26,7 @@ describe('accessibilities', function () {
 });
 
 describe('usabilities', function () {
-    it('switches to light mode and remembers it after navigation', function () {
+    it('applies the saved appearance after navigation', function () {
         $member = browserMember(Role::Member);
 
         actingAs($member);
@@ -34,11 +34,18 @@ describe('usabilities', function () {
         $page = visit('/settings/preferences');
 
         $page->click('Gelap')
+            ->click('Simpan')
+            ->assertSee('Preferensi Anda telah diperbarui.');
+
+        $page->navigate('/dashboard')
             ->wait(0.5)
-            ->assertScript('document.documentElement.classList.contains("dark")')
+            ->assertScript('document.documentElement.classList.contains("dark")');
+
+        $page->navigate('/settings/preferences')
+            ->wait(0.5)
             ->click('Terang')
-            ->wait(0.5)
-            ->assertScript('! document.documentElement.classList.contains("dark")');
+            ->click('Simpan')
+            ->assertSee('Preferensi Anda telah diperbarui.');
 
         $page->navigate('/dashboard')
             ->wait(0.5)
@@ -71,6 +78,7 @@ it('updates locale and offers to reload the page', function () {
     $page = visit('/settings/preferences');
 
     $page->click('Bahasa Inggris')
+        ->click('Simpan')
         ->assertSee('Preferensi Anda telah diperbarui.')
         ->assertScript('document.querySelector("[data-flux-toast-dialog] ui-close button")?.getAttribute("aria-label") === "Tutup"')
         ->click('Muat ulang halaman')
@@ -80,7 +88,7 @@ it('updates locale and offers to reload the page', function () {
     expect($member->refresh()->locale->value)->toBe('en');
 });
 
-it('keeps the latest rapid preference selection', function () {
+it('saves the latest preference selection', function () {
     $member = browserMember(Role::Member);
 
     actingAs($member);
@@ -89,9 +97,11 @@ it('keeps the latest rapid preference selection', function () {
 
     $page->click('Bahasa Inggris')
         ->click('Bahasa Indonesia')
-        ->wait(1.5);
+        ->click('Bahasa Inggris')
+        ->click('Simpan')
+        ->wait(1);
 
-    expect($member->refresh()->locale)->toBe(Locale::Indonesian);
+    expect($member->refresh()->locale)->toBe(Locale::English);
 });
 
 it('applies the preferred locale to livewire updates', function () {
@@ -108,7 +118,7 @@ it('applies the preferred locale to livewire updates', function () {
         ->assertSee(__('Profile updated.', [], 'en'));
 });
 
-it('shows a danger toast when preferences cannot be saved', function () {
+it('shows a validation error when the timezone is empty', function () {
     $member = browserMember(Role::Member, ['locale' => Locale::English]);
 
     actingAs($member);
@@ -116,14 +126,15 @@ it('shows a danger toast when preferences cannot be saved', function () {
     $page = visit('/settings/preferences');
 
     $page->script(<<<'JS'
-        const select = document.querySelector('[x-model=timezone]');
+        const select = document.querySelector('select[data-flux-select-native]');
         select.value = '';
         select.dispatchEvent(new Event('change', { bubbles: true }));
     JS);
 
-    $page->assertSee('The timezone field is required.')
-        ->assertScript('document.querySelector("[data-flux-toast-dialog][data-variant=danger]") !== null')
-        ->assertScript('document.querySelector("[x-model=timezone]").value === "UTC"');
+    $page->click('Save')
+        ->assertSee('The timezone field is required.');
+
+    expect($member->refresh()->timezone)->toBe('UTC');
 });
 
 it('updates timezone and offers to reload the page', function () {
@@ -133,11 +144,12 @@ it('updates timezone and offers to reload the page', function () {
 
     $page = visit('/settings/preferences');
 
-    $page->select('[x-model=timezone]', 'Asia/Jakarta')
+    $page->select('select[data-flux-select-native]', 'Asia/Jakarta')
+        ->click('Simpan')
         ->assertSee('Preferensi Anda telah diperbarui.')
         ->click('Muat ulang halaman')
         ->wait(0.8)
-        ->assertScript('document.querySelector("[x-model=timezone]").value === "Asia/Jakarta"');
+        ->assertScript('document.querySelector("select[data-flux-select-native]").value === "Asia/Jakarta"');
 
     expect($member->refresh()->timezone)->toBe('Asia/Jakarta');
 });
@@ -150,7 +162,8 @@ it('persists the appearance preference', function () {
     $page = visit('/settings/preferences');
 
     $page->click('Gelap')
+        ->click('Simpan')
         ->assertSee('Preferensi Anda telah diperbarui.');
 
-    expect($member->refresh()->preferences)->toBe(['appearance' => 'dark']);
+    expect($member->refresh()->rawPreferences())->toBe(['appearance' => 'dark']);
 });

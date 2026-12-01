@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Actions\Users\CreateUser;
-use App\Casts\AsUserPreference;
 use App\Enums\Locale;
 use App\Enums\Role;
+use App\Models\Concerns\WithPreferences;
+use App\Support\CurrentOrganization;
+use App\Support\Preferences;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
@@ -28,9 +30,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $name
  * @property string $handle
  * @property string $email
- * @property Locale|null $locale
+ * @property Locale $locale
  * @property string $timezone
- * @property array<string, mixed>|null $preferences
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string|null $two_factor_secret
@@ -49,7 +50,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, TwoFactorAuthenticatable;
+    use HasFactory, Notifiable, TwoFactorAuthenticatable, WithPreferences;
 
     /**
      * A display name used before the user has a person profile.
@@ -82,7 +83,6 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     protected function casts(): array
     {
         return [
-            'preferences' => AsUserPreference::class,
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
@@ -158,14 +158,14 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     /**
      * Get the user's preferred locale from their preferences.
      *
-     * @return Attribute<Locale|null, Locale|string|null>
+     * @return Attribute<Locale, Locale|string|null>
      */
     protected function locale(): Attribute
     {
         return Attribute::make(
-            get: fn (): ?Locale => Locale::tryFrom((string) ($this->preferences['locale'] ?? '')),
+            get: fn (): Locale => $this->preferences->locale,
             set: function (Locale|string|null $value): array {
-                $preferences = $this->preferences ?? [];
+                $preferences = $this->rawPreferences();
 
                 if ($value === null) {
                     unset($preferences['locale']);
@@ -180,16 +180,16 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     }
 
     /**
-     * Get the user's timezone from their preferences, falling back to UTC.
+     * Get the user's timezone from their preferences, falling back to the system default.
      *
      * @return Attribute<string, string|null>
      */
     protected function timezone(): Attribute
     {
         return Attribute::make(
-            get: fn (): string => $this->preferences['timezone'] ?? 'UTC',
+            get: fn (): string => $this->preferences->timezone,
             set: function (?string $value): array {
-                $preferences = $this->preferences ?? [];
+                $preferences = $this->rawPreferences();
 
                 if ($value === null) {
                     unset($preferences['timezone']);
@@ -222,13 +222,25 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     }
 
     /**
+     * The active workspace's preferences, then the system defaults.
+     *
+     * @return array<string, mixed>
+     */
+    public function preferenceDefaults(): array
+    {
+        $organization = app(CurrentOrganization::class)->get();
+
+        return $organization instanceof Organization
+            ? $organization->preferences->toArray()
+            : (new Preferences)->toArray();
+    }
+
+    /**
      * Get the user's preferred locale for notifications and mail.
      */
     public function preferredLocale(): string
     {
-        $locale = Locale::tryFrom((string) ($this->preferences['locale'] ?? ''));
-
-        return $locale === null ? (string) config('app.default_locale') : $locale->value;
+        return $this->preferences->locale->value;
     }
 
     /**
