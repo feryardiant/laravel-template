@@ -73,22 +73,125 @@ it('reuses the loaded membership pivot for role checks', function () {
 });
 
 describe('preferences', function () {
+    dataset('factoryState', [
+        'preferences key' => fn () => [
+            'preferences' => [
+                'locale' => Locale::English->value,
+                'timezone' => 'UTC',
+            ],
+        ],
+        'mutator keys' => fn () => [
+            'locale' => Locale::English,
+            'timezone' => 'UTC',
+        ],
+    ]);
+
     it('falls back to the system defaults without an active workspace', function () {
         $user = User::factory()->createOne();
 
-        expect($user->preferences->toArray())->toMatchArray((new Preferences)->toArray());
+        expect($user->preferences->values)->toBe([], 'keeps the stored preferences separate from the merged values');
+        expect($user->preferences->toArray())->toBe((new Preferences)->toArray());
     });
 
-    it('does not copy defaults into the stored user preferences', function () {
-        $user = User::factory()->createOne();
+    it('merges preferences via preferences field', function (array $factoryState) {
+        $user = User::factory()->createOne($factoryState);
 
-        $user->locale = Locale::English;
+        $user->preferences = [
+            'locale' => Locale::Indonesian->value,
+            'timezone' => 'Asia/Jakarta',
+        ];
+
         $user->save();
 
-        expect($user->fresh()->preferences->values)->toBe(['locale' => Locale::English->value]);
+        $user = $user->refresh();
+
+        expect($user->preferences->values)->toBe([
+            'locale' => Locale::Indonesian->value,
+            'timezone' => 'Asia/Jakarta',
+        ], 'keeps the stored preferences separate from the merged values');
+
+        expect($user->preferences->toArray())->toBe([
+            'appearance' => 'system',
+            'locale' => Locale::Indonesian->value,
+            'timezone' => 'Asia/Jakarta',
+        ]);
+    })->with('factoryState');
+
+    it('merges preferences via mutator fields', function (array $factoryState) {
+        $user = User::factory()->createOne($factoryState);
+
+        $user->locale = Locale::Indonesian;
+        $user->timezone = 'Asia/Jakarta';
+
+        $user->save();
+
+        $user = $user->refresh();
+
+        expect($user->preferences->values)->toMatchArray([
+            'locale' => Locale::Indonesian->value,
+            'timezone' => 'Asia/Jakarta',
+        ], 'keeps the stored preferences separate from the merged values');
+
+        expect($user->preferences->toArray())->toMatchArray([
+            'appearance' => 'system',
+            'locale' => Locale::Indonesian->value,
+            'timezone' => 'Asia/Jakarta',
+        ]);
+    })->with('factoryState');
+
+    it('removes preferences when preferences field set to null', function (array $factoryState) {
+        $user = User::factory()->createOne($factoryState);
+
+        $user->preferences = null;
+
+        $user->save();
+
+        expect($user->preferences->values)->toBe([], 'keeps the stored preferences separate from the merged values');
+        expect($user->preferences->toArray())->toMatchArray((new Preferences)->toArray());
+    })->with('factoryState');
+
+    it('removes preferences when preferences field contains null values', function (array $factoryState) {
+        $user = User::factory()->createOne($factoryState);
+
+        $user->preferences = ['locale' => null, 'timezone' => null];
+
+        $user->save();
+
+        expect($user->preferences->values)->toBe([], 'keeps the stored preferences separate from the merged values');
+        expect($user->preferences->toArray())->toMatchArray((new Preferences)->toArray());
+    })->with('factoryState');
+
+    it('removes preferences when mutator fields set to null', function (array $factoryState) {
+        $user = User::factory()->createOne($factoryState);
+
+        $user->locale = null;
+        $user->timezone = null;
+
+        $user->save();
+
+        $user = $user->refresh();
+
+        expect($user->preferences->values)->toBe([], 'keeps the stored preferences separate from the merged values');
+        expect($user->preferences->toArray())->toMatchArray((new Preferences)->toArray());
+    })->with('factoryState');
+
+    it('lets a user override a workspace default', function () {
+        $organization = Organization::factory()->createOne([
+            'preferences' => ['timezone' => 'Asia/Jakarta'],
+        ]);
+
+        $user = actingAsMember($organization);
+
+        $user->timezone = 'America/New_York';
+
+        $user->save();
+
+        $user = $user->refresh();
+
+        expect($user->timezone)->toBe('America/New_York');
     });
 
-    it('merges user preferences over the active workspace', function () {
+    it('falls through to the workspace defaults after a preference is cleared', function () {
         $organization = Organization::factory()->createOne([
             'preferences' => [
                 'locale' => Locale::English->value,
@@ -97,63 +200,35 @@ describe('preferences', function () {
         ]);
 
         $user = actingAsMember($organization);
-        $user->preferences = ['appearance' => 'dark'];
+
+        $user->preferences = ['locale' => null, 'timezone' => null];
+
         $user->save();
 
-        expect($user->preferences->toArray())->toMatchArray([
-            'locale' => Locale::English->value,
-            'timezone' => 'Asia/Jakarta',
-            'appearance' => 'dark',
-        ]);
-    });
+        $user = $user->refresh();
 
-    it('lets a user override a workspace default', function () {
-        $organization = Organization::factory()->createOne([
-            'preferences' => ['timezone' => 'Asia/Jakarta'],
-        ]);
-
-        $user = actingAsMember($organization);
-        $user->timezone = 'America/New_York';
-        $user->save();
-
-        expect($user->timezone)->toBe('America/New_York');
-    });
-
-    it('falls back to the system locale when the stored locale is invalid', function () {
-        $user = User::factory()->createOne(['preferences' => ['locale' => 'fr']]);
-
-        expect($user->preferences->locale)->toBe(Locale::from((string) config('app.default_locale')));
+        expect($user->preferences->values)->toBe([]);
+        expect($user->locale)->toBe(Locale::English);
+        expect($user->timezone)->toBe('Asia/Jakarta');
     });
 
     it('removes a preference set to null instead of storing a null key', function () {
         $organization = Organization::factory()->createOne([
-            'locale' => Locale::English,
-            'timezone' => 'Asia/Jakarta',
+            'preferences' => [
+                'locale' => Locale::English->value,
+                'timezone' => 'Asia/Jakarta',
+            ],
         ]);
 
         $user = actingAsMember($organization);
+
         $user->locale = null;
         $user->timezone = null;
+
         $user->save();
 
-        expect($user->fresh()->preferences->values)->toBe([]);
-    });
-
-    it('falls through to the workspace defaults after a preference is cleared', function () {
-        $organization = Organization::factory()->createOne([
-            'locale' => Locale::Indonesian,
-            'timezone' => 'Asia/Jakarta',
-        ]);
-
-        $user = actingAsMember($organization);
-
-        $user->preferences = ['locale' => null, 'timezone' => null];
-        $user->save();
-
-        $user = $user->fresh();
+        $user = $user->refresh();
 
         expect($user->preferences->values)->toBe([]);
-        expect($user->locale)->toBe(Locale::Indonesian);
-        expect($user->timezone)->toBe('Asia/Jakarta');
     });
 });

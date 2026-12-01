@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Casts;
 
+use App\Models\Organization;
 use App\Models\User;
 use App\Support\Preferences;
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
@@ -26,32 +27,26 @@ final class AsPreferences implements CastsAttributes
     public bool $withoutObjectCaching = true;
 
     /**
+     * @param  Organization|User  $model
      * @param  array<string, mixed>  $attributes
      */
     public function get(Model $model, string $key, mixed $value, array $attributes): Preferences
     {
-        $defaults = method_exists($model, 'preferenceDefaults')
-            ? $model->preferenceDefaults()
-            : [];
-
-        return new Preferences($this->decode($value), $defaults);
+        return new Preferences($this->decode($value), $model->preferenceDefaults());
     }
 
     /**
+     * @param  Organization|User  $model
      * @param  Preferences|array<string, mixed>|null  $value
      * @param  array<string, mixed>  $attributes
      */
     public function set(Model $model, string $key, mixed $value, array $attributes): ?string
     {
-        if ($value instanceof Preferences) {
-            $value = $value->values;
-        }
-
-        if (! \is_array($value) || empty($value) || ! method_exists($model, 'mergePreferences')) {
+        if (! \is_array($value) || empty($value)) {
             return null;
         }
 
-        return json_encode($model->mergePreferences($value), JSON_THROW_ON_ERROR);
+        return json_encode($model->preferences->merge($value), JSON_THROW_ON_ERROR);
     }
 
     /**

@@ -44,22 +44,6 @@ final readonly class Preferences implements Arrayable, JsonSerializable
     }
 
     /**
-     * @param  array<string, mixed>  $defaults
-     */
-    public static function from(Preferences|string|null $values, array $defaults = []): self
-    {
-        if (blank($values)) {
-            $values = [];
-        }
-
-        if ($values instanceof Preferences) {
-            $values = $values->values;
-        }
-
-        return new self(\is_array($values) ? $values : json_decode($values, true), $defaults);
-    }
-
-    /**
      * @param  array<string, mixed>  $values
      */
     public function merge(array $values): self

@@ -44,19 +44,17 @@ trait WithPreferences
     {
         return Attribute::make(
             get: fn (): Locale => $this->preferences->locale,
-            set: function (Locale|string|null $value, array $attributes): array {
+            set: function (Locale|string|null $value): array {
                 if ($value instanceof Locale) {
                     $value = $value->value;
                 }
 
-                $preferences = Preferences::from($attributes['preferences'] ?? null)
-                    ->merge(['locale' => $value])
-                    ->values;
+                $preferences = $this->preferences->merge(['locale' => $value]);
 
                 // Returned keys are merged raw, bypassing the preferences cast.
-                return ['preferences' => $preferences === [] ? null : json_encode($preferences, JSON_THROW_ON_ERROR)];
+                return ['preferences' => $preferences->values === [] ? null : json_encode($preferences, JSON_THROW_ON_ERROR)];
             },
-        );
+        )->withoutObjectCaching();
     }
 
     /**
@@ -68,25 +66,13 @@ trait WithPreferences
     {
         return Attribute::make(
             get: fn (): string => $this->preferences->timezone,
-            set: function (?string $value, array $attributes): array {
-                $preferences = Preferences::from($attributes['preferences'] ?? null)
-                    ->merge(['timezone' => $value])
-                    ->values;
+            set: function (?string $value): array {
+                $preferences = $this->preferences->merge(['timezone' => $value]);
 
                 // Returned keys are merged raw, bypassing the preferences cast.
-                return ['preferences' => $preferences === [] ? null : json_encode($preferences, JSON_THROW_ON_ERROR)];
+                return ['preferences' => $preferences->values === [] ? null : json_encode($preferences, JSON_THROW_ON_ERROR)];
             },
-        );
-    }
-
-    /**
-     * Merge the given values into the stored preferences.
-     *
-     * @param  array<string, mixed>  $preferences
-     */
-    public function mergePreferences(array $preferences): Preferences
-    {
-        return $this->preferences->merge($preferences);
+        )->withoutObjectCaching();
     }
 
     /**
