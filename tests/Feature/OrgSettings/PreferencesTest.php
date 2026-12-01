@@ -18,7 +18,7 @@ use function Pest\Laravel\get;
 uses(RefreshDatabase::class);
 
 it('renders the system defaults for a workspace without preferences', function () {
-    $organization = Organization::factory()->create();
+    $organization = Organization::factory()->createOne();
 
     actingAsMember($organization, Role::Owner);
 
@@ -29,7 +29,7 @@ it('renders the system defaults for a workspace without preferences', function (
 });
 
 it('updates the workspace preferences', function () {
-    $organization = Organization::factory()->create();
+    $organization = Organization::factory()->createOne();
 
     actingAsMember($organization, Role::Owner);
 
@@ -46,7 +46,7 @@ it('updates the workspace preferences', function () {
                 && ($params['link']['label'] ?? null) === __('Reload page'),
         );
 
-    expect($organization->fresh()->rawPreferences())->toBe([
+    expect($organization->fresh()->preferences->values)->toBe([
         'locale' => Locale::English->value,
         'timezone' => 'Asia/Jakarta',
         'appearance' => 'dark',
@@ -54,7 +54,7 @@ it('updates the workspace preferences', function () {
 });
 
 it('disables the save button until a preference changes', function () {
-    $organization = Organization::factory()->create();
+    $organization = Organization::factory()->createOne();
 
     actingAsMember($organization, Role::Owner);
 
@@ -67,7 +67,7 @@ it('disables the save button until a preference changes', function () {
 });
 
 it('validates the workspace preferences', function () {
-    $organization = Organization::factory()->create();
+    $organization = Organization::factory()->createOne();
 
     actingAsMember($organization, Role::Owner);
 
@@ -80,7 +80,7 @@ it('validates the workspace preferences', function () {
 });
 
 it('forbids members from opening the workspace preferences', function () {
-    $organization = Organization::factory()->create();
+    $organization = Organization::factory()->createOne();
 
     actingAsMember($organization, Role::Member);
 
@@ -88,13 +88,13 @@ it('forbids members from opening the workspace preferences', function () {
 });
 
 it('is not available without an active organization', function () {
-    actingAs(User::factory()->withProfile()->create());
+    actingAs(User::factory()->withProfile()->createOne());
 
     get(route('org-settings.preferences'))->assertNotFound();
 });
 
 it('shows the preferences tab for managers', function () {
-    $organization = Organization::factory()->create();
+    $organization = Organization::factory()->createOne();
 
     actingAsMember($organization, Role::Owner);
 
@@ -102,11 +102,11 @@ it('shows the preferences tab for managers', function () {
 });
 
 it('rejects a stale page after the active workspace changes', function () {
-    $root = Organization::factory()->asRootTenant()->create();
-    $first = Organization::factory()->asTenantOf($root)->create();
-    $second = Organization::factory()->asTenantOf($root)->create();
+    $root = Organization::factory()->asRootTenant()->createOne();
+    $first = Organization::factory()->asTenantOf($root)->createOne();
+    $second = Organization::factory()->asTenantOf($root)->createOne();
 
-    $user = User::factory()->withProfile()->create();
+    $user = User::factory()->withProfile()->createOne();
     app(CreateMember::class)->attach($first, $user->person, isPrimary: true, role: Role::Owner);
     app(CreateMember::class)->attach($second, $user->person, role: Role::Owner);
 
@@ -119,5 +119,5 @@ it('rejects a stale page after the active workspace changes', function () {
 
     $page->set('locale', Locale::English->value)->call('save')->assertStatus(409);
 
-    expect($second->fresh()->rawPreferences())->toBe([]);
+    expect($second->fresh()->preferences->values)->toBe([]);
 });

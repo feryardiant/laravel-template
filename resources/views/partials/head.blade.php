@@ -15,11 +15,7 @@
 @fluxAppearance
 
 @auth
-    @php($appearance = auth()->user()->rawPreferences()['appearance'] ?? null)
-
-    @if ($appearance !== null)
-        <script>
-            window.Flux.applyAppearance(@js($appearance))
-        </script>
-    @endif
+    <script>
+        window.Flux.applyAppearance(@js(auth()->user()->preferences->appearance))
+    </script>
 @endauth

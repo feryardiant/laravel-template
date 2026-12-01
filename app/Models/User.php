@@ -30,8 +30,6 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $name
  * @property string $handle
  * @property string $email
- * @property Locale $locale
- * @property string $timezone
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string|null $two_factor_secret
@@ -44,7 +42,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property-read ?Person $person
  * @property-read ?Organization $defaultOrganization
  */
-#[Fillable(['name', 'handle', 'email', 'password', 'locale', 'timezone', 'avatar_url'])]
+#[Fillable(['name', 'handle', 'email', 'password', 'avatar_url'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 #[RouteKey('handle')]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
@@ -156,54 +154,6 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     }
 
     /**
-     * Get the user's preferred locale from their preferences.
-     *
-     * @return Attribute<Locale, Locale|string|null>
-     */
-    protected function locale(): Attribute
-    {
-        return Attribute::make(
-            get: fn (): Locale => $this->preferences->locale,
-            set: function (Locale|string|null $value): array {
-                $preferences = $this->rawPreferences();
-
-                if ($value === null) {
-                    unset($preferences['locale']);
-                } else {
-                    $preferences['locale'] = $value instanceof Locale ? $value->value : $value;
-                }
-
-                // Returned keys are merged raw, bypassing the preferences cast.
-                return ['preferences' => $preferences === [] ? null : json_encode($preferences, JSON_THROW_ON_ERROR)];
-            },
-        );
-    }
-
-    /**
-     * Get the user's timezone from their preferences, falling back to the system default.
-     *
-     * @return Attribute<string, string|null>
-     */
-    protected function timezone(): Attribute
-    {
-        return Attribute::make(
-            get: fn (): string => $this->preferences->timezone,
-            set: function (?string $value): array {
-                $preferences = $this->rawPreferences();
-
-                if ($value === null) {
-                    unset($preferences['timezone']);
-                } else {
-                    $preferences['timezone'] = $value;
-                }
-
-                // Returned keys are merged raw, bypassing the preferences cast.
-                return ['preferences' => $preferences === [] ? null : json_encode($preferences, JSON_THROW_ON_ERROR)];
-            },
-        );
-    }
-
-    /**
      * Get the organizations the user is currently a member of.
      *
      * @return Collection<int, Organization>
@@ -230,9 +180,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     {
         $organization = app(CurrentOrganization::class)->get();
 
-        return $organization instanceof Organization
-            ? $organization->preferences->toArray()
-            : (new Preferences)->toArray();
+        return $organization?->preferences->values ?? [];
     }
 
     /**

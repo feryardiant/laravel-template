@@ -75,7 +75,7 @@ test('timezone can be updated without changing the locale', function () {
 });
 
 test('appearance can be updated without changing other preferences', function () {
-    actingAs($user = User::factory()->create([
+    actingAs($user = User::factory()->createOne([
         'preferences' => [
             'locale' => Locale::English->value,
             'timezone' => 'Asia/Jakarta',
@@ -93,15 +93,13 @@ test('appearance can be updated without changing other preferences', function ()
         ->locale->toBe(Locale::English)
         ->timezone->toBe('Asia/Jakarta')
         ->and($user->preferences->appearance)->toBe('dark')
-        ->and($user->rawPreferences()['sidebar'])->toBe('collapsed');
+        ->and($user->preferences->values['sidebar'])->toBe('collapsed');
 });
 
 test('updating a user preference does not copy the workspace defaults', function () {
-    $organization = Organization::factory()->create([
-        'preferences' => [
-            'locale' => Locale::English->value,
-            'timezone' => 'Asia/Jakarta',
-        ],
+    $organization = Organization::factory()->createOne([
+        'locale' => Locale::English,
+        'timezone' => 'Asia/Jakarta',
     ]);
 
     $user = actingAsMember($organization);
@@ -111,7 +109,14 @@ test('updating a user preference does not copy the workspace defaults', function
         ->call('save')
         ->assertHasNoErrors();
 
-    expect($user->refresh()->rawPreferences())->toBe(['appearance' => 'dark']);
+    $user = $user->refresh();
+
+    expect($user->preferences->values)->toBe(['appearance' => 'dark']);
+    expect($user->preferences->toArray())->toBe([
+        'appearance' => 'dark',
+        'locale' => Locale::English->value,
+        'timezone' => 'Asia/Jakarta',
+    ]);
 });
 
 test('the save button is disabled until a preference changes', function () {
@@ -134,7 +139,7 @@ test('the saved appearance is applied on page load', function () {
 });
 
 test('invalid preferences are rejected', function () {
-    actingAs($user = User::factory()->create([
+    actingAs($user = User::factory()->createOne([
         'locale' => Locale::Indonesian,
         'timezone' => 'Asia/Jakarta',
     ]));

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Casts;
 
-use App\Models\Organization;
 use App\Models\User;
 use App\Support\Preferences;
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
@@ -31,17 +30,11 @@ final class AsPreferences implements CastsAttributes
      */
     public function get(Model $model, string $key, mixed $value, array $attributes): Preferences
     {
-        $defaults = $model instanceof Organization || $model instanceof User
+        $defaults = method_exists($model, 'preferenceDefaults')
             ? $model->preferenceDefaults()
             : [];
 
-        $merged = [...$defaults, ...$this->decode($value)];
-
-        return new Preferences(
-            appearance: $this->stringOrNull($merged['appearance'] ?? null),
-            locale: $this->stringOrNull($merged['locale'] ?? null),
-            timezone: $this->stringOrNull($merged['timezone'] ?? null),
-        );
+        return new Preferences($this->decode($value), $defaults);
     }
 
     /**
@@ -51,14 +44,14 @@ final class AsPreferences implements CastsAttributes
     public function set(Model $model, string $key, mixed $value, array $attributes): ?string
     {
         if ($value instanceof Preferences) {
-            $value = $value->toArray();
+            $value = $value->values;
         }
 
-        if ($value === null) {
+        if (! \is_array($value) || empty($value) || ! method_exists($model, 'mergePreferences')) {
             return null;
         }
 
-        return json_encode($value, JSON_THROW_ON_ERROR);
+        return json_encode($model->mergePreferences($value), JSON_THROW_ON_ERROR);
     }
 
     /**
@@ -73,10 +66,5 @@ final class AsPreferences implements CastsAttributes
         $preferences = json_decode((string) $value, true);
 
         return \is_array($preferences) ? $preferences : [];
-    }
-
-    private function stringOrNull(mixed $value): ?string
-    {
-        return \is_string($value) ? $value : null;
     }
 }

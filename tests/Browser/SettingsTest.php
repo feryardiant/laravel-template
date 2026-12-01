@@ -165,5 +165,5 @@ it('persists the appearance preference', function () {
         ->click('Simpan')
         ->assertSee('Preferensi Anda telah diperbarui.');
 
-    expect($member->refresh()->rawPreferences())->toBe(['appearance' => 'dark']);
+    expect($member->refresh()->preferences->values)->toBe(['appearance' => 'dark']);
 });

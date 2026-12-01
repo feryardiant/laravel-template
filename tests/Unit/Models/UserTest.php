@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Enums\Locale;
 use App\Enums\Role;
 use App\Models\Organization;
 use App\Models\User;
+use App\Support\Preferences;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -68,4 +70,90 @@ it('reuses the loaded membership pivot for role checks', function () {
     $member = $organization->members()->whereKey($person->getKey())->firstOrFail();
 
     expect($member->membershipIn($organization))->toBe($member->pivot);
+});
+
+describe('preferences', function () {
+    it('falls back to the system defaults without an active workspace', function () {
+        $user = User::factory()->createOne();
+
+        expect($user->preferences->toArray())->toMatchArray((new Preferences)->toArray());
+    });
+
+    it('does not copy defaults into the stored user preferences', function () {
+        $user = User::factory()->createOne();
+
+        $user->locale = Locale::English;
+        $user->save();
+
+        expect($user->fresh()->preferences->values)->toBe(['locale' => Locale::English->value]);
+    });
+
+    it('merges user preferences over the active workspace', function () {
+        $organization = Organization::factory()->createOne([
+            'preferences' => [
+                'locale' => Locale::English->value,
+                'timezone' => 'Asia/Jakarta',
+            ],
+        ]);
+
+        $user = actingAsMember($organization);
+        $user->preferences = ['appearance' => 'dark'];
+        $user->save();
+
+        expect($user->preferences->toArray())->toMatchArray([
+            'locale' => Locale::English->value,
+            'timezone' => 'Asia/Jakarta',
+            'appearance' => 'dark',
+        ]);
+    });
+
+    it('lets a user override a workspace default', function () {
+        $organization = Organization::factory()->createOne([
+            'preferences' => ['timezone' => 'Asia/Jakarta'],
+        ]);
+
+        $user = actingAsMember($organization);
+        $user->timezone = 'America/New_York';
+        $user->save();
+
+        expect($user->timezone)->toBe('America/New_York');
+    });
+
+    it('falls back to the system locale when the stored locale is invalid', function () {
+        $user = User::factory()->createOne(['preferences' => ['locale' => 'fr']]);
+
+        expect($user->preferences->locale)->toBe(Locale::from((string) config('app.default_locale')));
+    });
+
+    it('removes a preference set to null instead of storing a null key', function () {
+        $organization = Organization::factory()->createOne([
+            'locale' => Locale::English,
+            'timezone' => 'Asia/Jakarta',
+        ]);
+
+        $user = actingAsMember($organization);
+        $user->locale = null;
+        $user->timezone = null;
+        $user->save();
+
+        expect($user->fresh()->preferences->values)->toBe([]);
+    });
+
+    it('falls through to the workspace defaults after a preference is cleared', function () {
+        $organization = Organization::factory()->createOne([
+            'locale' => Locale::Indonesian,
+            'timezone' => 'Asia/Jakarta',
+        ]);
+
+        $user = actingAsMember($organization);
+
+        $user->preferences = ['locale' => null, 'timezone' => null];
+        $user->save();
+
+        $user = $user->fresh();
+
+        expect($user->preferences->values)->toBe([]);
+        expect($user->locale)->toBe(Locale::Indonesian);
+        expect($user->timezone)->toBe('Asia/Jakarta');
+    });
 });

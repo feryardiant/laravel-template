@@ -4,7 +4,7 @@
             <section class="flex flex-col gap-3">
                 <div>
                     <flux:heading id="appearance-heading" size="lg">{{ __('Appearance') }}</flux:heading>
-                    <flux:subheading id="appearance-description">{{ __('Update the appearance settings for your account') }}</flux:subheading>
+                    <flux:subheading id="appearance-description">{{ __('Set the default appearance for this workspace') }}</flux:subheading>
                 </div>
 
                 <flux:radio.group

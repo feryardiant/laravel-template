@@ -44,12 +44,6 @@ class Preferences extends Component
      */
     public function save(): void
     {
-        $changes = $this->changedPreferences();
-
-        if ($changes === []) {
-            return;
-        }
-
         $this->validate([
             'locale' => ['required', Rule::enum(Locale::class)],
             'timezone' => ['required', 'timezone'],
@@ -58,7 +52,8 @@ class Preferences extends Component
 
         $user = $this->user();
 
-        $user->mergePreferences($changes);
+        $user->preferences = $this->changedPreferences();
+
         $user->save();
 
         $this->saved = [

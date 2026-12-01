@@ -5,12 +5,17 @@ declare(strict_types=1);
 namespace App\Models\Concerns;
 
 use App\Casts\AsPreferences;
+use App\Enums\Locale;
 use App\Support\Preferences;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 
 /**
  * Resolves the JSON `preferences` column against the preference hierarchy.
  *
- * @property Preferences $preferences
+ * @property Locale $locale
+ * @property string $timezone
+ * @property-read Preferences $preferences
+ * @property-write array<string, mixed> $preferences
  */
 trait WithPreferences
 {
@@ -24,33 +29,54 @@ trait WithPreferences
         ]);
 
         $this->mergeFillable([
+            'locale',
+            'timezone',
             'preferences',
         ]);
     }
 
     /**
-     * The stored preferences, before defaults are merged.
+     * Get the user's preferred locale from their preferences.
      *
-     * Reads the pending attribute, so a set value is not lost when another
-     * preference key is written before the model is saved.
-     *
-     * @return array<string, mixed>
+     * @return Attribute<Locale, Locale|string|null>
      */
-    public function rawPreferences(): array
+    protected function locale(): Attribute
     {
-        $value = $this->attributes['preferences'] ?? null;
+        return Attribute::make(
+            get: fn (): Locale => $this->preferences->locale,
+            set: function (Locale|string|null $value, array $attributes): array {
+                if ($value instanceof Locale) {
+                    $value = $value->value;
+                }
 
-        if (\is_array($value)) {
-            return $value;
-        }
+                $preferences = Preferences::from($attributes['preferences'] ?? null)
+                    ->merge(['locale' => $value])
+                    ->values;
 
-        if (! \is_string($value) || $value === '') {
-            return [];
-        }
+                // Returned keys are merged raw, bypassing the preferences cast.
+                return ['preferences' => $preferences === [] ? null : json_encode($preferences, JSON_THROW_ON_ERROR)];
+            },
+        );
+    }
 
-        $preferences = json_decode($value, true);
+    /**
+     * Get the user's timezone from their preferences, falling back to the system default.
+     *
+     * @return Attribute<string, string|null>
+     */
+    protected function timezone(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): string => $this->preferences->timezone,
+            set: function (?string $value, array $attributes): array {
+                $preferences = Preferences::from($attributes['preferences'] ?? null)
+                    ->merge(['timezone' => $value])
+                    ->values;
 
-        return \is_array($preferences) ? $preferences : [];
+                // Returned keys are merged raw, bypassing the preferences cast.
+                return ['preferences' => $preferences === [] ? null : json_encode($preferences, JSON_THROW_ON_ERROR)];
+            },
+        );
     }
 
     /**
@@ -58,13 +84,9 @@ trait WithPreferences
      *
      * @param  array<string, mixed>  $preferences
      */
-    public function mergePreferences(array $preferences): void
+    public function mergePreferences(array $preferences): Preferences
     {
-        $merged = [...$this->rawPreferences(), ...$preferences];
-
-        $this->attributes['preferences'] = $merged === []
-            ? null
-            : json_encode($merged, JSON_THROW_ON_ERROR);
+        return $this->preferences->merge($preferences);
     }
 
     /**
@@ -74,6 +96,6 @@ trait WithPreferences
      */
     public function preferenceDefaults(): array
     {
-        return (new Preferences)->toArray();
+        return [];
     }
 }

@@ -69,19 +69,13 @@ class Preferences extends Component
 
         $this->authorize('update', $organization);
 
-        $changes = $this->changedPreferences();
-
-        if ($changes === []) {
-            return;
-        }
-
         $this->validate([
             'locale' => ['required', Rule::enum(Locale::class)],
             'timezone' => ['required', 'timezone'],
             'appearance' => ['required', Rule::in(['light', 'dark', 'system'])],
         ]);
 
-        $organization->mergePreferences($changes);
+        $organization->preferences = $this->changedPreferences();
 
         $organization->save();
 
