@@ -17,7 +17,7 @@
     <div
         x-show="filters"
         x-cloak
-        {{ $filtersAttributes->class('order-last flex w-full flex-col gap-2 sm:order-none sm:w-auto sm:flex-row sm:items-center sm:flex!') }}
+        {{ $filtersAttributes->class('order-last flex w-full min-w-0 flex-col gap-2 sm:order-none sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:flex!') }}
     >
         {{ $filters }}
     </div>
