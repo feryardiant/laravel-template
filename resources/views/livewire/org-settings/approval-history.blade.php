@@ -42,9 +42,7 @@
                             </flux:text>
                         </div>
 
-                        <flux:badge size="sm" :color="$approval->status->badgeColor()">
-                            {{ $approval->status->label() }}
-                        </flux:badge>
+                        <flux:badge size="sm" :color="$approval->status->badgeColor()">{{ $approval->status->label() }}</flux:badge>
                     </div>
                 @endforeach
             </div>

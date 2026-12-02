@@ -49,12 +49,7 @@
                                         <flux:heading class="truncate">{{ $organization->name }}</flux:heading>
 
                                         @if ($role !== null)
-                                            <flux:badge
-                                                size="sm"
-                                                :color="$role->badgeColor()"
-                                            >
-                                                {{ $role->label() }}
-                                            </flux:badge>
+                                            <flux:badge size="sm" :color="$role->badgeColor()">{{ $role->label() }}</flux:badge>
                                         @endif
 
                                         @if ($membership['isCurrent'])
@@ -116,9 +111,7 @@
                                             @endif
                                         </flux:text>
 
-                                        <flux:badge size="sm" :color="$pendingApproval->status->badgeColor()">
-                                            {{ $pendingApproval->status->label() }}
-                                        </flux:badge>
+                                        <flux:badge size="sm" :color="$pendingApproval->status->badgeColor()">{{ $pendingApproval->status->label() }}</flux:badge>
 
                                         <flux:button
                                             size="sm"
