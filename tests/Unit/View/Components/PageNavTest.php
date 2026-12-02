@@ -18,7 +18,8 @@ it('renders the nav column, heading, actions, and body', function () {
         ->assertSee('Your details')
         ->assertSee('Save')
         ->assertSee('Body')
-        ->assertSee('sm:w-1/5 md:w-3xs', false)
+        ->assertSee('md:sticky', false)
+        ->assertSee('md:top-6', false)
         ->assertSee('max-w-none', false)
         ->assertDontSee('max-w-lg', false);
 });

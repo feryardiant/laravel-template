@@ -11,14 +11,18 @@
     $actionsAttributes = ($actions ?? null) instanceof \Illuminate\View\ComponentSlot
         ? $actions->attributes
         : new \Illuminate\View\ComponentAttributeBag;
+
+    $navAttributes = ($nav ?? null) instanceof \Illuminate\View\ComponentSlot
+        ? $nav->attributes
+        : new \Illuminate\View\ComponentAttributeBag;
 @endphp
 
-<div class="flex items-start max-md:flex-col gap-4">
-    <aside class="me-10 w-full pb-4 sm:w-1/5 md:w-3xs">
-        {{ $nav ?? '' }}
+<div class="flex items-start max-md:flex-col gap-8">
+    <aside class="pb-4 w-full sm:w-1/6 md:w-3xs md:sticky md:top-6">
+        <flux:navlist {{ $navAttributes }}>{{ $nav ?? '' }}</flux:navlist>
     </aside>
 
-    <flux:separator class="md:hidden" />
+    <flux:separator class="sm:hidden" />
 
     <div class="@container/main flex-1 self-stretch">
         <header class="{{ $headerClass }}">
