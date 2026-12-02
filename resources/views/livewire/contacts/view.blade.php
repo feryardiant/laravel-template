@@ -63,19 +63,17 @@
 
                     <div>
                         <flux:text>{{ __('Status') }}</flux:text>
-                        <flux:badge size="sm" :color="$contact->status->badgeColor()">
-                            {{ $contact->status->label() }}
-                        </flux:badge>
+                        <flux:badge size="sm" :color="$contact->status->badgeColor()">{{ $contact->status->label() }}</flux:badge>
                     </div>
 
                     <div>
                         <flux:text>{{ __('Start date') }}</flux:text>
-                        <flux:heading>{{ $contact->start_date?->format('Y-m-d') ?? '—' }}</flux:heading>
+                        <flux:heading><x-local-time :date="$contact->start_date" :timezone="false" /></flux:heading>
                     </div>
 
                     <div>
                         <flux:text>{{ __('Finish date') }}</flux:text>
-                        <flux:heading>{{ $contact->finish_date?->format('Y-m-d') ?? '—' }}</flux:heading>
+                        <flux:heading><x-local-time :date="$contact->finish_date" :timezone="false" /></flux:heading>
                     </div>
 
                     <div>

@@ -13,9 +13,9 @@
                 @foreach ($periods as $period)
                     <x-ui.timeline.item wire:key="period-{{ $period->id }}" :status="$period->isOpen() ? 'current' : 'complete'">
                         <flux:heading>
-                            {{ $period->start_date->format('Y-m-d') }}
+                            <x-local-time :date="$period->start_date" :timezone="false" />
                             —
-                            {{ $period->finish_date?->format('Y-m-d') ?? __('Present') }}
+                            <x-local-time :date="$period->finish_date" :timezone="false" :default="__('Present')" />
                         </flux:heading>
 
                         <flux:text size="sm">
