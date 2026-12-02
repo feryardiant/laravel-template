@@ -8,6 +8,7 @@ use App\Events\Memberships\MemberRoleChanged;
 use App\Livewire\Members\Index;
 use App\Livewire\Members\Partials\RoleModal;
 use App\Models\Organization;
+use App\Models\Person;
 use App\Models\User;
 use App\Notifications\UserRoleChangedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -51,6 +52,114 @@ test('the members page lists only the current organization members', function ()
 
     expect($inside->person)->not->toBeNull();
     expect($outside->person)->not->toBeNull();
+});
+
+test('member rows offer a view action', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Owner);
+
+    $member = User::factory()->asMemberOf($organization)->create();
+
+    Livewire::test(Index::class)
+        ->assertSee(__('View member'))
+        ->assertSee(route('members.show', $member->person), false);
+});
+
+test('plain members can still open the view action', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Member);
+
+    User::factory()->asMemberOf($organization, Role::Admin)->create();
+
+    Livewire::test(Index::class)
+        ->assertSee(__('View member'))
+        ->assertDontSee(__('Edit member'));
+});
+
+test('members can be filtered by role', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Owner);
+
+    User::factory()->asMemberOf($organization, Role::Admin)->create(['name' => 'Admin Person']);
+    User::factory()->asMemberOf($organization, Role::Member)->create(['name' => 'Member Person']);
+
+    Livewire::test(Index::class)
+        ->set('role', Role::Admin->value)
+        ->assertSee('Admin Person')
+        ->assertDontSee('Member Person');
+});
+
+test('members can be filtered by verification status', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Owner);
+
+    User::factory()->asMemberOf($organization)->create(['name' => 'Verified Person']);
+    User::factory()->unverified()->asMemberOf($organization)->create(['name' => 'Pending Person']);
+    Person::factory()->withoutCredential()->asMemberOf($organization)->create(['name' => 'Credentialless Person']);
+
+    Livewire::test(Index::class)
+        ->set('verification', 'pending')
+        ->assertSee('Pending Person')
+        ->assertDontSee('Verified Person')
+        ->assertDontSee('Credentialless Person');
+
+    Livewire::test(Index::class)
+        ->set('verification', 'none')
+        ->assertSee('Credentialless Person')
+        ->assertDontSee('Pending Person');
+});
+
+test('members can be filtered by join date', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Owner);
+
+    $older = User::factory()->asMemberOf($organization)->create(['name' => 'Older Member']);
+    $organization->members()->updateExistingPivot($older->person->getKey(), ['start_date' => '2026-01-01']);
+
+    $newer = User::factory()->asMemberOf($organization)->create(['name' => 'Newer Member']);
+    $organization->members()->updateExistingPivot($newer->person->getKey(), ['start_date' => '2026-02-01']);
+
+    Livewire::test(Index::class)
+        ->set('joinedRange', ['start' => '2026-01-15', 'end' => null])
+        ->assertSee('Newer Member')
+        ->assertDontSee('Older Member');
+});
+
+test('filters and search combine with and semantics', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Owner);
+
+    $match = User::factory()->asMemberOf($organization, Role::Admin)->create(['name' => 'Farah Admin']);
+    $organization->members()->updateExistingPivot($match->person->getKey(), ['start_date' => '2026-02-01']);
+
+    $other = User::factory()->asMemberOf($organization, Role::Admin)->create(['name' => 'Other Admin']);
+    $organization->members()->updateExistingPivot($other->person->getKey(), ['start_date' => '2026-02-01']);
+
+    $unverified = User::factory()->unverified()->asMemberOf($organization, Role::Admin)->create(['name' => 'Farah Pending']);
+    $organization->members()->updateExistingPivot($unverified->person->getKey(), ['start_date' => '2026-02-01']);
+
+    $member = User::factory()->asMemberOf($organization, Role::Member)->create(['name' => 'Farah Member']);
+    $organization->members()->updateExistingPivot($member->person->getKey(), ['start_date' => '2026-02-01']);
+
+    $old = User::factory()->asMemberOf($organization, Role::Admin)->create(['name' => 'Farah Old']);
+    $organization->members()->updateExistingPivot($old->person->getKey(), ['start_date' => '2025-01-01']);
+
+    Livewire::test(Index::class)
+        ->set('role', Role::Admin->value)
+        ->set('verification', 'verified')
+        ->set('joinedRange', ['start' => '2026-01-01', 'end' => '2026-12-31'])
+        ->set('search', 'Farah')
+        ->assertSee('Farah Admin')
+        ->assertDontSee('Other Admin')
+        ->assertDontSee('Farah Pending')
+        ->assertDontSee('Farah Member')
+        ->assertDontSee('Farah Old');
 });
 
 test('the members table shows role labels and verification status', function () {

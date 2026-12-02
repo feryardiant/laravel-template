@@ -46,6 +46,15 @@ class Index extends Component
 
     public string $search = '';
 
+    public ?int $role = null;
+
+    public ?string $verification = null;
+
+    /**
+     * @var array{start: string|null, end: string|null}
+     */
+    public array $joinedRange = ['start' => null, 'end' => null];
+
     public function render(): View
     {
         $organization = $this->currentOrganization();
@@ -96,7 +105,12 @@ class Index extends Component
             return new LengthAwarePaginator([], 0, 10);
         }
 
-        return app(MembershipRepository::class)->get($organization, $this->search, $this->sortDirection);
+        return app(MembershipRepository::class)->get($organization, $this->search, $this->sortDirection, [
+            'role' => $this->role,
+            'verification' => $this->verification,
+            'joinedFrom' => $this->joinedRange['start'],
+            'joinedTo' => $this->joinedRange['end'],
+        ]);
     }
 
     /**
@@ -183,6 +197,20 @@ class Index extends Component
         $this->selected = [];
         $this->allSelected = false;
         $this->someSelected = false;
+    }
+
+    /**
+     * Reset paging and selection after a filter changes.
+     */
+    public function updated(string $property): void
+    {
+        if (! \in_array($property, ['role', 'verification', 'joinedRange'], true)) {
+            return;
+        }
+
+        $this->resetPage();
+        $this->updatedPage();
+        $this->selectionKey++;
     }
 
     /**

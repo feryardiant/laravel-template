@@ -35,7 +35,23 @@ class Index extends Component
 
     public bool $someSelected = false;
 
+    /**
+     * @var 'asc'|'desc'
+     */
+    public string $sortDirection = 'desc';
+
     public string $search = '';
+
+    public ?string $type = null;
+
+    public ?string $status = null;
+
+    public ?string $kind = null;
+
+    /**
+     * @var array{start: string|null, end: string|null}
+     */
+    public array $registeredRange = ['start' => null, 'end' => null];
 
     public function render(): View
     {
@@ -93,7 +109,13 @@ class Index extends Component
             return new LengthAwarePaginator([], 0, 10);
         }
 
-        return app(ContactRepository::class)->get($organization, $this->search);
+        return app(ContactRepository::class)->get($organization, $this->search, $this->sortDirection, [
+            'type' => $this->type,
+            'status' => $this->status,
+            'kind' => $this->kind,
+            'registeredFrom' => $this->registeredRange['start'],
+            'registeredTo' => $this->registeredRange['end'],
+        ]);
     }
 
     /**
@@ -142,6 +164,15 @@ class Index extends Component
     }
 
     /**
+     * Toggle the registration-date sort direction.
+     */
+    public function sortByRegisteredAt(): void
+    {
+        $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
+        $this->resetPage();
+    }
+
+    /**
      * Refresh the list after a contact is deleted.
      */
     #[On('contact-deleted')]
@@ -157,6 +188,20 @@ class Index extends Component
     public function updatedPage(): void
     {
         $this->clearSelection();
+    }
+
+    /**
+     * Reset paging and selection after a filter changes.
+     */
+    public function updated(string $property): void
+    {
+        if (! \in_array($property, ['type', 'status', 'kind', 'registeredRange'], true)) {
+            return;
+        }
+
+        $this->resetPage();
+        $this->clearSelection();
+        $this->selectionKey++;
     }
 
     /**

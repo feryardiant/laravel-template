@@ -553,5 +553,16 @@
     "This contact has been deleted.": "Kontak ini telah dihapus.",
     "You can still see your relationship history, but the contact no longer exists.": "Anda masih dapat melihat riwayat hubungan Anda, tetapi kontak tersebut sudah tidak ada.",
     "Workspace preferences updated. Reload to apply them.": "Preferensi ruang kerja diperbarui. Muat ulang untuk menerapkannya.",
-    "Set the default appearance for this workspace": "Atur tampilan bawaan untuk ruang kerja ini"
+    "Set the default appearance for this workspace": "Atur tampilan bawaan untuk ruang kerja ini",
+    "Filters": "Filter",
+    "Filter by role": "Filter berdasarkan peran",
+    "Filter by verification": "Filter berdasarkan verifikasi",
+    "Filter by type": "Filter berdasarkan tipe",
+    "Filter by status": "Filter berdasarkan status",
+    "Filter by kind": "Filter berdasarkan jenis",
+    "Verification": "Verifikasi",
+    "Kind": "Jenis",
+    "No account": "Tanpa akun",
+    "Joined between": "Bergabung antara",
+    "Registered between": "Terdaftar antara"
 }

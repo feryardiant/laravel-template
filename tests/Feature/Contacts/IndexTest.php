@@ -107,6 +107,20 @@ test('organization rows show their contact person and individuals show a dash', 
         ->assertSee('Solo Person');
 });
 
+test('rows navigate to the contact view page on click', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Owner);
+
+    $contact = contactIndividual($organization);
+
+    $html = Livewire::test(Index::class)->html();
+
+    expect($html)
+        ->toContain("window.Livewire.navigate('".route('contacts.view', ['stakeholder' => $contact])."')")
+        ->not->toContain("\$wire.dispatch('edit-contact'");
+});
+
 test('the contacts table shows the tenant code', function () {
     $organization = Organization::factory()->create();
 
@@ -157,6 +171,122 @@ test('contacts are ordered by the stakeholder created_at date descending', funct
 
             return $names === ['Newer Contact', 'Older Contact'];
         });
+});
+
+test('contacts can be sorted by the stakeholder created_at date ascending', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Owner);
+
+    $older = contactIndividual($organization, ['name' => 'Older Contact']);
+    $older->forceFill(['created_at' => now()->subDay()])->saveQuietly();
+
+    contactIndividual($organization, ['name' => 'Newer Contact']);
+
+    Livewire::test(Index::class)
+        ->call('sortByRegisteredAt')
+        ->assertViewHas('contacts', function ($contacts): bool {
+            $names = $contacts->getCollection()
+                ->map(fn (OrganizationRelationship $contact): ?string => $contact->stakeholder?->name)
+                ->all();
+
+            return $names === ['Older Contact', 'Newer Contact'];
+        });
+});
+
+test('contacts can be filtered by type', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Owner);
+
+    contactOrganization($organization, ['name' => 'Buyer Org'], OrganizationRelationshipType::Customer);
+    contactOrganization($organization, ['name' => 'Supplier Org'], OrganizationRelationshipType::Supplier);
+
+    Livewire::test(Index::class)
+        ->set('type', 'customer')
+        ->assertSee('Buyer Org')
+        ->assertDontSee('Supplier Org');
+});
+
+test('contacts can be filtered by status', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Owner);
+
+    contactIndividual($organization, ['name' => 'Active Person']);
+
+    $scheduled = contactIndividual($organization, ['name' => 'Scheduled Person']);
+    $organization->personCounterparties()->updateExistingPivot($scheduled->getKey(), [
+        'start_date' => now()->addWeek()->toDateString(),
+    ]);
+
+    $expired = contactIndividual($organization, ['name' => 'Expired Person']);
+    $organization->personCounterparties()->updateExistingPivot($expired->getKey(), [
+        'start_date' => now()->subMonth()->toDateString(),
+        'finish_date' => now()->subDay()->toDateString(),
+    ]);
+
+    Livewire::test(Index::class)
+        ->set('status', 'scheduled')
+        ->assertSee('Scheduled Person')
+        ->assertDontSee('Active Person')
+        ->assertDontSee('Expired Person');
+});
+
+test('contacts can be filtered by kind', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Owner);
+
+    contactOrganization($organization, ['name' => 'Acme Org']);
+    contactIndividual($organization, ['name' => 'Solo Person']);
+
+    Livewire::test(Index::class)
+        ->set('kind', 'organization')
+        ->assertSee('Acme Org')
+        ->assertDontSee('Solo Person');
+});
+
+test('contacts can be filtered by registration date', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Owner);
+
+    $older = contactIndividual($organization, ['name' => 'Older Contact']);
+    $older->forceFill(['created_at' => '2026-01-01 10:00:00'])->saveQuietly();
+
+    contactIndividual($organization, ['name' => 'Newer Contact']);
+
+    Livewire::test(Index::class)
+        ->set('registeredRange', ['start' => '2026-01-15', 'end' => null])
+        ->assertSee('Newer Contact')
+        ->assertDontSee('Older Contact');
+});
+
+test('filters and search combine with and semantics', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Owner);
+
+    contactOrganization($organization, ['name' => 'Farah Trading'], OrganizationRelationshipType::Customer);
+    contactOrganization($organization, ['name' => 'Farah Supplies'], OrganizationRelationshipType::Supplier);
+    contactOrganization($organization, ['name' => 'Acme Trading'], OrganizationRelationshipType::Customer);
+    contactIndividual($organization, ['name' => 'Farah Person']);
+
+    $expired = contactOrganization($organization, ['name' => 'Farah Expired'], OrganizationRelationshipType::Customer);
+    $organization->organizationCounterparties()->updateExistingPivot($expired->getKey(), [
+        'start_date' => now()->subMonth()->toDateString(),
+        'finish_date' => now()->subDay()->toDateString(),
+    ]);
+
+    Livewire::test(Index::class)
+        ->set('type', 'customer')
+        ->set('status', 'active')
+        ->set('kind', 'organization')
+        ->set('search', 'Farah')
+        ->assertViewHas('contacts', fn ($contacts): bool => $contacts->getCollection()
+            ->map(fn (OrganizationRelationship $contact): ?string => $contact->stakeholder?->name)
+            ->all() === ['Farah Trading']);
 });
 
 test('the contacts search matches contact and contact person names', function () {

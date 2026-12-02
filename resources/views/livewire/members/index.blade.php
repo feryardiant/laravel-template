@@ -75,16 +75,51 @@
             </flux:card.body>
         </flux:card>
     @else
-        <div class="flex justify-end">
+        <x-ui.toolbar>
+            <x-slot:filters>
+                <x-ui.select
+                    wire:model.live="role"
+                    :placeholder="__('Role')"
+                    :aria-label="__('Filter by role')"
+                    clearable
+                    class="w-full sm:w-40"
+                >
+                    @foreach (\App\Enums\Role::cases() as $roleOption)
+                        <x-ui.select.option :value="$roleOption->value">{{ $roleOption->label() }}</x-ui.select.option>
+                    @endforeach
+                </x-ui.select>
+
+                <x-ui.select
+                    wire:model.live="verification"
+                    :placeholder="__('Verification')"
+                    :aria-label="__('Filter by verification')"
+                    clearable
+                    class="w-full sm:w-40"
+                >
+                    <x-ui.select.option value="verified">{{ __('Verified') }}</x-ui.select.option>
+                    <x-ui.select.option value="pending">{{ __('Pending') }}</x-ui.select.option>
+                    <x-ui.select.option value="none">{{ __('No account') }}</x-ui.select.option>
+                </x-ui.select>
+
+                <x-ui.date-picker
+                    wire:model.live="joinedRange"
+                    mode="range"
+                    :placeholder="__('Joined between')"
+                    :aria-label="__('Joined between')"
+                    clearable
+                    class="w-full sm:w-44"
+                />
+            </x-slot:filters>
+
             <flux:input
                 type="search"
                 wire:model.live.debounce.300ms="search"
                 icon="magnifying-glass"
                 :placeholder="__('Search members...')"
                 :aria-label="__('Search members')"
-                class="sm:max-w-xs"
+                class="min-w-0 flex-1 sm:ml-auto sm:max-w-xs"
             />
-        </div>
+        </x-ui.toolbar>
 
         <flux:checkbox.group
             wire:key="members-{{ $members->currentPage() }}-{{ $sortDirection }}-{{ $search }}-{{ $selectionKey }}"
@@ -213,22 +248,32 @@
                             </flux:table.cell>
 
                             <flux:table.cell align="center" class="w-1/12">
-                                @if ($canManageMember)
-                                    <flux:dropdown align="end">
-                                        <flux:button
-                                            variant="ghost"
-                                            size="sm"
-                                            square
-                                            icon="ellipsis-horizontal"
-                                            :disabled="$isSelected"
-                                            :aria-label="__('Actions for :name', ['name' => $member->name])"
-                                        />
+                                <flux:dropdown align="end">
+                                    <flux:button
+                                        variant="ghost"
+                                        size="sm"
+                                        square
+                                        icon="ellipsis-horizontal"
+                                        :disabled="$isSelected"
+                                        :aria-label="__('Actions for :name', ['name' => $member->name])"
+                                    />
 
-                                        <flux:menu>
+                                    <flux:menu>
+                                        @if ($canManageMember)
                                             <flux:menu.item icon="pencil-square" wire:click="openEdit({{ $member->id }})">
                                                 {{ __('Edit member') }}
                                             </flux:menu.item>
+                                        @endif
 
+                                        <flux:menu.item
+                                            icon="eye"
+                                            :href="route('members.show', $member)"
+                                            wire:navigate
+                                        >
+                                            {{ __('View member') }}
+                                        </flux:menu.item>
+
+                                        @if ($canManageMember)
                                             @if ($member->pivot->role?->isMember())
                                                 <flux:menu.item icon="arrow-up-circle" wire:click="confirmPromote({{ $member->id }})">
                                                     {{ __('Promote admin') }}
@@ -245,9 +290,9 @@
                                                 </flux:menu.item>
                                             @endif
 
-                                            <flux:menu.separator />
-
                                             @if ($canDeleteMembers)
+                                                <flux:menu.separator />
+
                                                 <flux:menu.item
                                                     variant="danger"
                                                     icon="trash"
@@ -256,9 +301,10 @@
                                                     {{ __('Remove member') }}
                                                 </flux:menu.item>
                                             @endif
-                                        </flux:menu>
-                                    </flux:dropdown>
-                                @endif
+                                        @endif
+                                    </flux:menu>
+                                </flux:dropdown>
+
                             </flux:table.cell>
                         </flux:table.row>
                     @endforeach
