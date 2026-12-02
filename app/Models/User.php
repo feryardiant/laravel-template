@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Actions\Users\CreateUser;
-use App\Casts\AsUserPreference;
 use App\Enums\Locale;
 use App\Enums\Role;
+use App\Models\Concerns\WithPreferences;
+use App\Support\CurrentOrganization;
+use App\Support\Preferences;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
@@ -28,9 +30,6 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $name
  * @property string $handle
  * @property string $email
- * @property Locale|null $locale
- * @property string $timezone
- * @property array<string, mixed>|null $preferences
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string|null $two_factor_secret
@@ -43,13 +42,13 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property-read ?Person $person
  * @property-read ?Organization $defaultOrganization
  */
-#[Fillable(['name', 'handle', 'email', 'password', 'locale', 'timezone', 'avatar_url'])]
+#[Fillable(['name', 'handle', 'email', 'password', 'avatar_url'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 #[RouteKey('handle')]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, TwoFactorAuthenticatable;
+    use HasFactory, Notifiable, TwoFactorAuthenticatable, WithPreferences;
 
     /**
      * A display name used before the user has a person profile.
@@ -82,7 +81,6 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     protected function casts(): array
     {
         return [
-            'preferences' => AsUserPreference::class,
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
@@ -156,54 +154,6 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     }
 
     /**
-     * Get the user's preferred locale from their preferences.
-     *
-     * @return Attribute<Locale|null, Locale|string|null>
-     */
-    protected function locale(): Attribute
-    {
-        return Attribute::make(
-            get: fn (): ?Locale => Locale::tryFrom((string) ($this->preferences['locale'] ?? '')),
-            set: function (Locale|string|null $value): array {
-                $preferences = $this->preferences ?? [];
-
-                if ($value === null) {
-                    unset($preferences['locale']);
-                } else {
-                    $preferences['locale'] = $value instanceof Locale ? $value->value : $value;
-                }
-
-                // Returned keys are merged raw, bypassing the preferences cast.
-                return ['preferences' => $preferences === [] ? null : json_encode($preferences, JSON_THROW_ON_ERROR)];
-            },
-        );
-    }
-
-    /**
-     * Get the user's timezone from their preferences, falling back to UTC.
-     *
-     * @return Attribute<string, string|null>
-     */
-    protected function timezone(): Attribute
-    {
-        return Attribute::make(
-            get: fn (): string => $this->preferences['timezone'] ?? 'UTC',
-            set: function (?string $value): array {
-                $preferences = $this->preferences ?? [];
-
-                if ($value === null) {
-                    unset($preferences['timezone']);
-                } else {
-                    $preferences['timezone'] = $value;
-                }
-
-                // Returned keys are merged raw, bypassing the preferences cast.
-                return ['preferences' => $preferences === [] ? null : json_encode($preferences, JSON_THROW_ON_ERROR)];
-            },
-        );
-    }
-
-    /**
      * Get the organizations the user is currently a member of.
      *
      * @return Collection<int, Organization>
@@ -222,13 +172,23 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     }
 
     /**
+     * The active workspace's preferences, then the system defaults.
+     *
+     * @return array<string, mixed>
+     */
+    public function preferenceDefaults(): array
+    {
+        $organization = app(CurrentOrganization::class)->get();
+
+        return $organization?->preferences->values ?? [];
+    }
+
+    /**
      * Get the user's preferred locale for notifications and mail.
      */
     public function preferredLocale(): string
     {
-        $locale = Locale::tryFrom((string) ($this->preferences['locale'] ?? ''));
-
-        return $locale === null ? (string) config('app.default_locale') : $locale->value;
+        return $this->preferences->locale->value;
     }
 
     /**

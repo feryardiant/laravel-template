@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\Locale;
 use App\Enums\OrganizationRelationshipType;
 use App\Enums\Role;
 use App\Enums\SubsidiaryKind;
@@ -9,6 +10,7 @@ use App\Models\Address;
 use App\Models\Organization;
 use App\Models\OrganizationRelationship;
 use App\Models\Person;
+use App\Support\Preferences;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -249,4 +251,118 @@ test('an organization factory state attaches a counterparty to the given organiz
 
     expect($root->organizationCounterparties()->whereKey($customer->getKey())->exists())->toBeTrue();
     expect($customer->organizationCounterparties()->whereKey($root->getKey())->exists())->toBeFalse();
+});
+
+describe('preferences', function () {
+    dataset('factoryState', [
+        'preferences key' => fn () => [
+            'preferences' => [
+                'locale' => Locale::English->value,
+                'timezone' => 'UTC',
+            ],
+        ],
+        'mutator keys' => fn () => [
+            'locale' => Locale::English,
+            'timezone' => 'UTC',
+        ],
+    ]);
+
+    it('falls back to the system defaults for a workspace', function () {
+        $organization = Organization::factory()->createOne();
+
+        expect($organization->preferences->values)->toBe([], 'keeps the stored preferences separate from the merged values');
+        expect($organization->preferences->toArray())->toBe((new Preferences)->toArray());
+    });
+
+    it('merges preferences via preferences field', function (array $factoryState) {
+        $organization = Organization::factory()->createOne($factoryState);
+
+        $organization->preferences = [
+            'locale' => Locale::Indonesian->value,
+            'timezone' => 'Asia/Jakarta',
+        ];
+
+        $organization->save();
+
+        $organization = $organization->refresh();
+
+        expect($organization->preferences->values)->toBe([
+            'locale' => Locale::Indonesian->value,
+            'timezone' => 'Asia/Jakarta',
+        ], 'keeps the stored preferences separate from the merged values');
+
+        expect($organization->preferences->toArray())->toBe([
+            'appearance' => 'system',
+            'locale' => Locale::Indonesian->value,
+            'timezone' => 'Asia/Jakarta',
+        ]);
+    })->with('factoryState');
+
+    it('merges preferences via mutator fields', function (array $factoryState) {
+        $organization = Organization::factory()->createOne($factoryState);
+
+        $organization->locale = Locale::Indonesian;
+        $organization->timezone = 'Asia/Jakarta';
+
+        $organization->save();
+
+        $organization = $organization->refresh();
+
+        expect($organization->preferences->values)->toMatchArray([
+            'locale' => Locale::Indonesian->value,
+            'timezone' => 'Asia/Jakarta',
+        ], 'keeps the stored preferences separate from the merged values');
+
+        expect($organization->preferences->toArray())->toMatchArray([
+            'appearance' => 'system',
+            'locale' => Locale::Indonesian->value,
+            'timezone' => 'Asia/Jakarta',
+        ]);
+    })->with('factoryState');
+
+    it('removes preferences when preferences field set to null', function (array $factoryState) {
+        $organization = Organization::factory()->createOne($factoryState);
+
+        $organization->preferences = null;
+
+        $organization->save();
+
+        $organization = $organization->refresh();
+
+        expect($organization->preferences->values)->toBe([], 'keeps the stored preferences separate from the merged values');
+        expect($organization->preferences->toArray())->toMatchArray((new Preferences)->toArray());
+    })->with('factoryState');
+
+    it('removes preferences when preferences field contains null values', function (array $factoryState) {
+        $organization = Organization::factory()->createOne($factoryState);
+
+        $organization->preferences = ['locale' => null, 'timezone' => null];
+
+        $organization->save();
+
+        $organization = $organization->refresh();
+
+        expect($organization->preferences->values)->toBe([], 'keeps the stored preferences separate from the merged values');
+        expect($organization->preferences->toArray())->toMatchArray((new Preferences)->toArray());
+    })->with('factoryState');
+
+    it('removes preferences when mutator fields set to null', function (array $factoryState) {
+        $organization = Organization::factory()->createOne($factoryState);
+
+        $organization->locale = null;
+        $organization->timezone = null;
+
+        $organization->save();
+
+        $organization = $organization->refresh();
+
+        expect($organization->preferences->values)->toBe([], 'keeps the stored preferences separate from the merged values');
+        expect($organization->preferences->toArray())->toMatchArray((new Preferences)->toArray());
+    })->with('factoryState');
+
+    it('falls back to the system locale when the stored locale is invalid', function () {
+        $organization = Organization::factory()->createOne(['preferences' => ['locale' => 'fr']]);
+
+        expect($organization->preferences->locale)->toBe(Locale::from((string) config('app.default_locale')));
+    });
 });

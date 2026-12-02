@@ -5,36 +5,28 @@ declare(strict_types=1);
 namespace App\Livewire\Settings;
 
 use App\Enums\Locale;
+use App\Livewire\Concerns\HasPreferenceForm;
 use App\Models\User;
 use DateTimeZone;
+use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 
 /**
- * Edits the signed-in user's locale and timezone preferences.
+ * Edits the signed-in user's locale, timezone, and appearance preferences.
  */
 class Preferences extends Component
 {
-    public string $locale = '';
-
-    public string $timezone = '';
+    use HasPreferenceForm;
 
     /**
      * Mount the component.
      */
     public function mount(): void
     {
-        /** @var User $user */
-        $user = Auth::user();
-
-        $locale = $user->locale;
-
-        $this->locale = $locale === null
-            ? (string) config('app.default_locale')
-            : $locale->value;
-
-        $this->timezone = $user->timezone;
+        $this->fillFromPreferences($this->user()->preferences->toArray());
     }
 
     public function render(): View
@@ -43,6 +35,50 @@ class Preferences extends Component
         return view('livewire.settings.preferences', [
             'locales' => Locale::cases(),
             'timezones' => DateTimeZone::listIdentifiers(DateTimeZone::ALL),
+            'hasChanges' => $this->hasChanges(),
         ])->title(__('Preferences settings'));
+    }
+
+    /**
+     * Save the changed preferences.
+     */
+    public function save(): void
+    {
+        $this->validate([
+            'locale' => ['required', Rule::enum(Locale::class)],
+            'timezone' => ['required', 'timezone'],
+            'appearance' => ['required', Rule::in(['light', 'dark', 'system'])],
+        ]);
+
+        $user = $this->user();
+
+        $user->preferences = $this->changedPreferences();
+
+        $user->save();
+
+        $this->saved = [
+            'locale' => $this->locale,
+            'timezone' => $this->timezone,
+            'appearance' => $this->appearance,
+        ];
+
+        Flux::toast(
+            variant: 'success',
+            text: __('Your preferences have been updated. Reload to apply them.'),
+            duration: 0,
+            link: [
+                'label' => __('Reload page'),
+                'href' => route('preferences.edit'),
+            ],
+        );
+    }
+
+    private function user(): User
+    {
+        $user = Auth::user();
+
+        abort_unless($user instanceof User, 403);
+
+        return $user;
     }
 }

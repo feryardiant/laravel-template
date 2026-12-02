@@ -59,18 +59,12 @@ describe('Actions', function (): void {
 
     it('updates the preferences', function (): void {
         /** @var TestCase $this */
-        $response = null;
+        $this->measure('preferences update', fn () => Livewire::test(Preferences::class)
+            ->set('locale', 'en')
+            ->set('timezone', 'UTC')
+            ->call('save'));
 
-        $this->measure('preferences update', function () use (&$response): void {
-            $response = $this->patch(route('preferences.update'), [
-                'locale' => 'en',
-                'timezone' => 'UTC',
-            ]);
-        });
-
-        expect($response?->getStatusCode())->toBe(200)
-            ->and($response?->json('timezone'))->toBe('UTC')
-            ->and($this->benchOwner()->fresh()->timezone)->toBe('UTC');
+        expect($this->benchOwner()->fresh()->timezone)->toBe('UTC');
     })->group('query-write');
 
     it('updates the password', function (): void {

@@ -2,15 +2,17 @@
 
 declare(strict_types=1);
 
+use App\Actions\Memberships\CreateMember;
 use App\Enums\Locale;
 use App\Livewire\Settings\Preferences;
+use App\Models\Organization;
 use App\Models\User;
+use App\Support\CurrentOrganization;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
-use function Pest\Laravel\patchJson;
 
 uses(RefreshDatabase::class);
 
@@ -47,15 +49,15 @@ test('locale can be updated without changing the timezone', function () {
         ],
     ]));
 
-    patchJson(route('preferences.update'), ['locale' => Locale::English->value])
-        ->assertOk()
-        ->assertJsonPath('locale', Locale::English->value)
-        ->assertJsonPath('timezone', 'Asia/Jakarta');
+    Livewire::test(Preferences::class)
+        ->set('locale', Locale::English->value)
+        ->call('save')
+        ->assertHasNoErrors();
 
     expect($user->refresh())
         ->locale->toBe(Locale::English)
         ->timezone->toBe('Asia/Jakarta')
-        ->and($user->preferences['appearance'])->toBe('dark');
+        ->and($user->preferences->appearance)->toBe('dark');
 });
 
 test('timezone can be updated without changing the locale', function () {
@@ -64,10 +66,10 @@ test('timezone can be updated without changing the locale', function () {
         'timezone' => null,
     ]));
 
-    patchJson(route('preferences.update'), ['timezone' => 'America/New_York'])
-        ->assertOk()
-        ->assertJsonPath('locale', Locale::English->value)
-        ->assertJsonPath('timezone', 'America/New_York');
+    Livewire::test(Preferences::class)
+        ->set('timezone', 'America/New_York')
+        ->call('save')
+        ->assertHasNoErrors();
 
     expect($user->refresh())
         ->locale->toBe(Locale::English)
@@ -75,7 +77,7 @@ test('timezone can be updated without changing the locale', function () {
 });
 
 test('appearance can be updated without changing other preferences', function () {
-    actingAs($user = User::factory()->create([
+    actingAs($user = User::factory()->createOne([
         'preferences' => [
             'locale' => Locale::English->value,
             'timezone' => 'Asia/Jakarta',
@@ -84,17 +86,94 @@ test('appearance can be updated without changing other preferences', function ()
         ],
     ]));
 
-    patchJson(route('preferences.update'), ['appearance' => 'dark'])
-        ->assertOk()
-        ->assertJsonPath('locale', Locale::English->value)
-        ->assertJsonPath('timezone', 'Asia/Jakarta')
-        ->assertJsonPath('appearance', 'dark');
+    Livewire::test(Preferences::class)
+        ->set('appearance', 'dark')
+        ->call('save')
+        ->assertHasNoErrors();
 
     expect($user->refresh())
         ->locale->toBe(Locale::English)
         ->timezone->toBe('Asia/Jakarta')
-        ->and($user->preferences['appearance'])->toBe('dark')
-        ->and($user->preferences['sidebar'])->toBe('collapsed');
+        ->and($user->preferences->appearance)->toBe('dark')
+        ->and($user->preferences->values['sidebar'])->toBe('collapsed');
+});
+
+test('updating a user preference does not copy the workspace defaults', function () {
+    $organization = Organization::factory()->createOne([
+        'locale' => Locale::English,
+        'timezone' => 'Asia/Jakarta',
+    ]);
+
+    $user = actingAsMember($organization);
+
+    Livewire::test(Preferences::class)
+        ->set('appearance', 'dark')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $user = $user->refresh();
+
+    expect($user->preferences->values)->toBe(['appearance' => 'dark']);
+    expect($user->preferences->toArray())->toBe([
+        'appearance' => 'dark',
+        'locale' => Locale::English->value,
+        'timezone' => 'Asia/Jakarta',
+    ]);
+});
+
+test('updating a user preference across workspaces', function () {
+    $first = Organization::factory()->createOne([
+        'locale' => Locale::English,
+        'timezone' => 'UTC',
+    ]);
+
+    $second = Organization::factory()->createOne([
+        'locale' => Locale::Indonesian,
+        'timezone' => 'UTC',
+    ]);
+
+    $user = actingAsMember($first);
+
+    Livewire::test(Preferences::class)
+        ->set('locale', Locale::Indonesian)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $user = $user->refresh();
+
+    expect($user->preferences->values)->toBe(['locale' => Locale::Indonesian->value]);
+
+    app(CreateMember::class)->attach($second, $user->person, startDate: now());
+    session([CurrentOrganization::SESSION_KEY => $second->getKey()]);
+
+    Livewire::test(Preferences::class)
+        ->set('timezone', 'Asia/Jakarta')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $user = $user->refresh();
+
+    expect($user->preferences->values)->toBe([
+        'locale' => Locale::Indonesian->value,
+        'timezone' => 'Asia/Jakarta',
+    ]);
+
+    expect($user->preferences->toArray())->toBe([
+        'appearance' => 'system',
+        'locale' => Locale::Indonesian->value,
+        'timezone' => 'Asia/Jakarta',
+    ]);
+});
+
+test('the save button is disabled until a preference changes', function () {
+    actingAs(User::factory()->create());
+
+    Livewire::test(Preferences::class)
+        ->assertViewHas('hasChanges', false)
+        ->set('locale', Locale::English->value)
+        ->assertViewHas('hasChanges', true)
+        ->call('save')
+        ->assertViewHas('hasChanges', false);
 });
 
 test('the saved appearance is applied on page load', function () {
@@ -106,43 +185,23 @@ test('the saved appearance is applied on page load', function () {
 });
 
 test('invalid preferences are rejected', function () {
-    actingAs($user = User::factory()->create([
+    actingAs($user = User::factory()->createOne([
         'locale' => Locale::Indonesian,
         'timezone' => 'Asia/Jakarta',
     ]));
 
-    patchJson(route('preferences.update'), ['locale' => 'fr'])
-        ->assertUnprocessable()
-        ->assertJsonValidationErrors('locale');
-
-    patchJson(route('preferences.update'), ['timezone' => 'Mars/Phobos'])
-        ->assertUnprocessable()
-        ->assertJsonValidationErrors('timezone');
-
-    patchJson(route('preferences.update'), ['appearance' => 'sepia'])
-        ->assertUnprocessable()
-        ->assertJsonValidationErrors('appearance');
+    Livewire::test(Preferences::class)
+        ->set('locale', 'fr')
+        ->set('timezone', 'Mars/Phobos')
+        ->set('appearance', 'sepia')
+        ->call('save')
+        ->assertHasErrors(['locale', 'timezone', 'appearance']);
 
     expect($user->refresh())
         ->locale->toBe(Locale::Indonesian)
         ->timezone->toBe('Asia/Jakarta');
 });
 
-test('an empty preferences payload is rejected', function () {
-    actingAs(User::factory()->create());
-
-    patchJson(route('preferences.update'), [])
-        ->assertUnprocessable();
-});
-
-test('guests cannot update preferences', function () {
-    patchJson(route('preferences.update'), ['locale' => Locale::English->value])
-        ->assertUnauthorized();
-});
-
-test('unverified users cannot update preferences', function () {
-    actingAs(User::factory()->unverified()->create());
-
-    patchJson(route('preferences.update'), ['locale' => Locale::English->value])
-        ->assertForbidden();
+test('guests cannot save preferences', function () {
+    Livewire::test(Preferences::class)->assertForbidden();
 });

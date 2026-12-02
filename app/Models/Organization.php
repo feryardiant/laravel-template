@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\OrganizationRelationshipType;
 use App\Enums\Role;
 use App\Models\Builders\OrganizationBuilder;
+use App\Models\Concerns\WithPreferences;
 use Creasi\Nusa\Contracts\HasAddress;
 use Creasi\Nusa\Models\Concerns\WithAddress;
 use Database\Factories\OrganizationFactory;
@@ -48,6 +49,8 @@ class Organization extends Entity implements HasAddress
 
     /** @use WithAddress<static, Address> */
     use WithAddress;
+
+    use WithPreferences;
 
     /**
      * {@inheritdoc}
