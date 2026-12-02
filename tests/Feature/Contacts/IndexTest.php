@@ -289,6 +289,60 @@ test('filters and search combine with and semantics', function () {
             ->all() === ['Farah Trading']);
 });
 
+test('changing a filter from a later page resets pagination and the selection', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Owner);
+
+    foreach (range(1, 11) as $index) {
+        contactIndividual($organization, ['name' => "Contact {$index}"]);
+    }
+
+    $contactId = $organization->organizationCounterparties()->value('organization_relationships.id');
+
+    Livewire::test(Index::class)
+        ->call('gotoPage', 2)
+        ->set('selected', [$contactId])
+        ->assertSet('selected', [$contactId])
+        ->set('status', 'active')
+        ->assertSet('selected', [])
+        ->assertSet('paginators.page', 1);
+});
+
+test('clearing filters restores the excluded contacts', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Owner);
+
+    contactOrganization($organization, ['name' => 'Customer Co'], OrganizationRelationshipType::Customer);
+    contactOrganization($organization, ['name' => 'Supplier Co'], OrganizationRelationshipType::Supplier);
+
+    Livewire::test(Index::class)
+        ->set('type', 'customer')
+        ->assertSee('Customer Co')
+        ->assertDontSee('Supplier Co')
+        ->set('type', null)
+        ->assertSee('Customer Co')
+        ->assertSee('Supplier Co');
+});
+
+test('the registration date filter includes both boundary days', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Owner);
+
+    $onDay = contactIndividual($organization, ['name' => 'On Day']);
+    $onDay->forceFill(['created_at' => '2026-01-15 10:00:00'])->saveQuietly();
+
+    $nextDay = contactIndividual($organization, ['name' => 'Next Day']);
+    $nextDay->forceFill(['created_at' => '2026-01-16 10:00:00'])->saveQuietly();
+
+    Livewire::test(Index::class)
+        ->set('registeredRange', ['start' => '2026-01-15', 'end' => '2026-01-15'])
+        ->assertSee('On Day')
+        ->assertDontSee('Next Day');
+});
+
 test('the contacts search matches contact and contact person names', function () {
     $organization = Organization::factory()->create();
 

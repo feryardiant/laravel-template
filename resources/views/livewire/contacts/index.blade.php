@@ -125,7 +125,7 @@
                 icon="magnifying-glass"
                 :placeholder="__('Search contacts...')"
                 :aria-label="__('Search contacts')"
-                class="min-w-0 flex-1 sm:ml-auto sm:max-w-xs"
+                class="min-w-0 flex-1 sm:ml-auto sm:max-w-xs sm:min-w-64"
             />
         </x-ui.toolbar>
 
@@ -307,6 +307,14 @@
                             </flux:table.cell>
                         </flux:table.row>
                     @endforeach
+
+                    @if ($contacts->isEmpty())
+                        <flux:table.row>
+                            <flux:table.cell colspan="5" align="center" class="py-10">
+                                {{ __('No contacts match your filters.') }}
+                            </flux:table.cell>
+                        </flux:table.row>
+                    @endif
                 </flux:table.rows>
             </flux:table>
         </flux:checkbox.group>

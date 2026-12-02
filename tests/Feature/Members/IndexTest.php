@@ -162,6 +162,58 @@ test('filters and search combine with and semantics', function () {
         ->assertDontSee('Farah Old');
 });
 
+test('changing a filter from a later page resets pagination and the selection', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Owner);
+
+    User::factory()->count(11)->asMemberOf($organization, Role::Member)->create();
+
+    $memberId = $organization->members()->value('people.id');
+
+    Livewire::test(Index::class)
+        ->call('gotoPage', 2)
+        ->set('selected', [$memberId])
+        ->assertSet('selected', [$memberId])
+        ->set('role', Role::Admin->value)
+        ->assertSet('selected', [])
+        ->assertSet('paginators.page', 1);
+});
+
+test('clearing filters restores the excluded members', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Owner);
+
+    User::factory()->asMemberOf($organization, Role::Admin)->create(['name' => 'Admin Person']);
+    User::factory()->asMemberOf($organization, Role::Member)->create(['name' => 'Member Person']);
+
+    Livewire::test(Index::class)
+        ->set('role', Role::Admin->value)
+        ->assertSee('Admin Person')
+        ->assertDontSee('Member Person')
+        ->set('role', null)
+        ->assertSee('Admin Person')
+        ->assertSee('Member Person');
+});
+
+test('the join date filter includes both boundary days', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Owner);
+
+    $onDay = User::factory()->asMemberOf($organization)->create(['name' => 'On Day']);
+    $organization->members()->updateExistingPivot($onDay->person->getKey(), ['start_date' => '2026-02-01']);
+
+    $nextDay = User::factory()->asMemberOf($organization)->create(['name' => 'Next Day']);
+    $organization->members()->updateExistingPivot($nextDay->person->getKey(), ['start_date' => '2026-02-02']);
+
+    Livewire::test(Index::class)
+        ->set('joinedRange', ['start' => '2026-02-01', 'end' => '2026-02-01'])
+        ->assertSee('On Day')
+        ->assertDontSee('Next Day');
+});
+
 test('the members table shows role labels and verification status', function () {
     $organization = Organization::factory()->create();
 
