@@ -5,7 +5,7 @@
 ])
 
 @php
-    $headerClass = Flux::classes('flex flex-col gap-4 @4xl/page:flex-row @4xl/page:items-start @4xl/page:justify-between')
+    $headerClass = Flux::classes('flex flex-col gap-4 @2xl/page:flex-row @2xl/page:items-start @2xl/page:justify-between')
         ->add($attributes->get('header:class'));
 
     $attributes = $attributes->except('header:class');
@@ -29,7 +29,7 @@
 
         @if (isset($actions))
             @if ($actions instanceof \Illuminate\View\ComponentSlot && $actions->attributes->isNotEmpty())
-                <div {{ $actions->attributes->class('min-w-0 @4xl/page:shrink-0') }}>{{ $actions }}</div>
+                <div {{ $actions->attributes->class('min-w-0 @2xl/page:shrink-0') }}>{{ $actions }}</div>
             @else
                 {{ $actions }}
             @endif

@@ -82,7 +82,7 @@
                     :placeholder="__('Role')"
                     :aria-label="__('Filter by role')"
                     clearable
-                    class="w-full sm:w-40"
+                    class="w-full @2xl/page:w-28 @3xl/page:w-32 @4xl/page:w-36 @5xl/page:w-40"
                 >
                     @foreach (\App\Enums\Role::cases() as $roleOption)
                         <x-ui.select.option :value="$roleOption->value">{{ $roleOption->label() }}</x-ui.select.option>
@@ -94,7 +94,7 @@
                     :placeholder="__('Verification')"
                     :aria-label="__('Filter by verification')"
                     clearable
-                    class="w-full sm:w-40"
+                    class="w-full @2xl/page:w-28 @3xl/page:w-32 @4xl/page:w-36 @5xl/page:w-40"
                 >
                     <x-ui.select.option value="verified">{{ __('Verified') }}</x-ui.select.option>
                     <x-ui.select.option value="pending">{{ __('Pending') }}</x-ui.select.option>
@@ -107,7 +107,7 @@
                     :placeholder="__('Joined between')"
                     :aria-label="__('Joined between')"
                     clearable
-                    class="w-full sm:w-44"
+                    class="w-full @2xl/page:w-36 @3xl/page:w-40 @4xl/page:w-48 @5xl/page:w-52"
                 />
             </x-slot:filters>
 
@@ -117,7 +117,7 @@
                 icon="magnifying-glass"
                 :placeholder="__('Search members...')"
                 :aria-label="__('Search members')"
-                class="min-w-0 flex-1 sm:ml-auto sm:max-w-xs sm:min-w-64"
+                class="min-w-0 flex-1 max-w-xs md:ml-auto md:shrink-0 md:grow @2xl/page:basis-44 @3xl/page:basis-48 @4xl/page:basis-60 @5xl/page:basis-64"
             />
         </x-ui.toolbar>
 

@@ -79,7 +79,7 @@
                     :placeholder="__('Type')"
                     :aria-label="__('Filter by type')"
                     clearable
-                    class="w-full sm:w-44"
+                    class="w-full @2xl/page:w-28 @3xl/page:w-32 @4xl/page:w-36 @5xl/page:w-40"
                 >
                     @foreach (\App\Enums\OrganizationRelationshipType::externals() as $typeOption)
                         <x-ui.select.option :value="$typeOption->value">{{ $typeOption->label() }}</x-ui.select.option>
@@ -91,7 +91,7 @@
                     :placeholder="__('Status')"
                     :aria-label="__('Filter by status')"
                     clearable
-                    class="w-full sm:w-44"
+                    class="w-full @2xl/page:w-28 @3xl/page:w-32 @4xl/page:w-36 @5xl/page:w-40"
                 >
                     <x-ui.select.option value="active">{{ __('Active') }}</x-ui.select.option>
                     <x-ui.select.option value="scheduled">{{ __('Scheduled') }}</x-ui.select.option>
@@ -103,7 +103,7 @@
                     :placeholder="__('Kind')"
                     :aria-label="__('Filter by kind')"
                     clearable
-                    class="w-full sm:w-44"
+                    class="w-full @2xl/page:w-28 @3xl/page:w-32 @4xl/page:w-36 @5xl/page:w-40"
                 >
                     <x-ui.select.option value="organization">{{ __('Organization') }}</x-ui.select.option>
                     <x-ui.select.option value="individual">{{ __('Individual') }}</x-ui.select.option>
@@ -115,7 +115,7 @@
                     :placeholder="__('Registered between')"
                     :aria-label="__('Registered between')"
                     clearable
-                    class="w-full sm:w-64"
+                    class="w-full @2xl/page:w-36 @3xl/page:w-40 @4xl/page:w-48 @5xl/page:w-52"
                 />
             </x-slot:filters>
 
@@ -125,7 +125,7 @@
                 icon="magnifying-glass"
                 :placeholder="__('Search contacts...')"
                 :aria-label="__('Search contacts')"
-                class="min-w-0 flex-1 sm:ml-auto sm:max-w-xs sm:min-w-64"
+                class="min-w-0 flex-1 max-w-xs md:ml-auto md:shrink-0 md:grow @2xl/page:basis-44 @3xl/page:basis-48 @4xl/page:basis-60 @5xl/page:basis-64"
             />
         </x-ui.toolbar>
 
