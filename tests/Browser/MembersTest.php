@@ -269,10 +269,15 @@ it('hides management controls from members on mobile', function () {
 
     actingAs($member);
 
-    visit('/members')->on()->mobile()
-        ->assertSee(__('Members'))
+    $page = visit('/members')->on()->mobile();
+
+    $page->assertSee(__('Members'))
         ->assertDontSee(__('Add member'))
-        ->assertMissing('[aria-label^="Tindakan untuk"]');
+        ->click('[aria-label^="Tindakan untuk"]')
+        ->wait(0.3)
+        ->assertSee(__('View member'))
+        ->assertDontSee(__('Edit member'))
+        ->assertDontSee(__('Remove member'));
 });
 
 it('prevents admins from managing owners', function () {
@@ -282,10 +287,25 @@ it('prevents admins from managing owners', function () {
 
     actingAs($admin);
 
-    visit('/members')
-        ->assertMissing("[aria-label=\"Tindakan untuk {$owner->name}\"]")
-        ->assertPresent("[aria-label=\"Tindakan untuk {$member->name}\"]")
-        ->assertMissing("[aria-label=\"Tindakan untuk {$admin->name}\"]");
+    $page = visit('/members');
+
+    $page->click("[aria-label=\"Tindakan untuk {$owner->name}\"]")
+        ->wait(0.3)
+        ->assertSee(__('View member'))
+        ->assertDontSee(__('Edit member'))
+        ->assertDontSee(__('Remove member'));
+
+    $page->navigate('/members')
+        ->click("[aria-label=\"Tindakan untuk {$admin->name}\"]")
+        ->wait(0.3)
+        ->assertSee(__('View member'))
+        ->assertDontSee(__('Edit member'));
+
+    $page->navigate('/members')
+        ->click("[aria-label=\"Tindakan untuk {$member->name}\"]")
+        ->wait(0.3)
+        ->assertSee(__('Edit member'))
+        ->assertSee(__('Remove member'));
 });
 
 it('deletes selected users in one batch', function () {

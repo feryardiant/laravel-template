@@ -9,10 +9,12 @@ use App\Enums\Feature;
 use App\Enums\Role;
 use App\Livewire\Concerns\HasCurrentOrganization;
 use App\Models\Person;
+use App\Models\User;
 use App\Repositories\MembershipRepository;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -45,6 +47,15 @@ class Index extends Component
     public string $sortDirection = 'desc';
 
     public string $search = '';
+
+    public ?int $role = null;
+
+    public ?string $verification = null;
+
+    /**
+     * @var array{start: string|null, end: string|null}
+     */
+    public array $joinedRange = ['start' => null, 'end' => null];
 
     public function render(): View
     {
@@ -96,7 +107,13 @@ class Index extends Component
             return new LengthAwarePaginator([], 0, 10);
         }
 
-        return app(MembershipRepository::class)->get($organization, $this->search, $this->sortDirection);
+        return app(MembershipRepository::class)->get($organization, $this->search, $this->sortDirection, [
+            'role' => $this->role,
+            'verification' => $this->verification,
+            'joinedFrom' => $this->joinedRange['start'],
+            'joinedTo' => $this->joinedRange['end'],
+            'timezone' => $this->timezone(),
+        ]);
     }
 
     /**
@@ -186,6 +203,20 @@ class Index extends Component
     }
 
     /**
+     * Reset paging and selection after a filter changes.
+     */
+    public function updated(string $property): void
+    {
+        if (! \in_array($property, ['role', 'verification', 'joinedRange'], true)) {
+            return;
+        }
+
+        $this->resetPage();
+        $this->updatedPage();
+        $this->selectionKey++;
+    }
+
+    /**
      * Reset paging and selection after the search term changes.
      */
     public function updatedSearch(): void
@@ -227,6 +258,17 @@ class Index extends Component
     {
         $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
         $this->resetPage();
+    }
+
+    /**
+     * The signed-in user's timezone, falling back to UTC.
+     */
+    private function timezone(): string
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        return $user->timezone;
     }
 
     /**

@@ -8,9 +8,7 @@
         @if ($pending !== null)
             <flux:callout variant="warning" icon="clock" :heading="__('Approval request pending')">
                 <flux:callout.text>
-                    <flux:badge size="sm" :color="$pending->status->badgeColor()" class="mb-2">
-                        {{ $pending->status->label() }}
-                    </flux:badge>
+                    <flux:badge size="sm" :color="$pending->status->badgeColor()" class="mb-2">{{ $pending->status->label() }}</flux:badge>
 
                     @if ($pending->type === \App\Enums\ApprovalRequestType::OwnershipTransfer)
                         {{ __('Pending transfer to :name', ['name' => $pending->approver->name]) }}.

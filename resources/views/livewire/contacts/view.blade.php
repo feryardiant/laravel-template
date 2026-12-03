@@ -23,6 +23,34 @@
         </flux:subheading>
     </x-slot:subheading>
 
+    <x-slot:actions>
+        @if ($canManage || $canDelete)
+            <div class="flex items-center gap-2">
+                @if ($canManage)
+                    <flux:button variant="primary" icon="pencil-square" wire:click="openEdit">
+                        {{ __('Edit contact') }}
+                    </flux:button>
+                @endif
+
+                @if ($canDelete)
+                    <flux:dropdown align="end">
+                        <flux:button
+                            icon="ellipsis-horizontal"
+                            square
+                            :aria-label="__('Actions for :name', ['name' => $stakeholder->name])"
+                        />
+
+                        <flux:menu>
+                            <flux:menu.item variant="danger" icon="trash" wire:click="confirmDelete">
+                                {{ __('Delete contact') }}
+                            </flux:menu.item>
+                        </flux:menu>
+                    </flux:dropdown>
+                @endif
+            </div>
+        @endif
+    </x-slot:actions>
+
     <div class="flex flex-col gap-6 md:flex-row">
         <div class="flex flex-col gap-4 w-full md:w-5/8">
             @if ($stakeholder->trashed())
@@ -63,19 +91,17 @@
 
                     <div>
                         <flux:text>{{ __('Status') }}</flux:text>
-                        <flux:badge size="sm" :color="$contact->status->badgeColor()">
-                            {{ $contact->status->label() }}
-                        </flux:badge>
+                        <flux:badge size="sm" :color="$contact->status->badgeColor()">{{ $contact->status->label() }}</flux:badge>
                     </div>
 
                     <div>
                         <flux:text>{{ __('Start date') }}</flux:text>
-                        <flux:heading>{{ $contact->start_date?->format('Y-m-d') ?? '—' }}</flux:heading>
+                        <flux:heading><x-local-time :date="$contact->start_date" :timezone="false" /></flux:heading>
                     </div>
 
                     <div>
                         <flux:text>{{ __('Finish date') }}</flux:text>
-                        <flux:heading>{{ $contact->finish_date?->format('Y-m-d') ?? '—' }}</flux:heading>
+                        <flux:heading><x-local-time :date="$contact->finish_date" :timezone="false" /></flux:heading>
                     </div>
 
                     <div>
@@ -141,4 +167,12 @@
             @endif
         </div>
     </div>
+
+    @if ($canManage)
+        <livewire:contacts.form />
+    @endif
+
+    @if ($canDelete)
+        <livewire:contacts.partials.delete-contact-modal />
+    @endif
 </x-page>

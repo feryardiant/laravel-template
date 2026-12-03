@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Enums\Role;
 use App\Models\Organization;
 use App\Models\OrganizationRelationship;
 use App\Models\Person;
@@ -17,21 +18,41 @@ use Illuminate\Pagination\LengthAwarePaginator;
 final class MembershipRepository
 {
     /**
-     * Paginate the organization members, optionally filtered by name or email.
+     * Paginate the organization members, optionally filtered by name, email, or attributes.
      *
+     * @param  array{role?: int|string|null, verification?: string|null, joinedFrom?: string|null, joinedTo?: string|null, timezone?: string|null}  $filters
      * @return LengthAwarePaginator<int, Person&object{pivot: OrganizationRelationship}>
      */
     public function get(
         Organization $organization,
         string $search = '',
         string $sortDirection = 'desc',
+        array $filters = [],
         int $perPage = 10,
     ): LengthAwarePaginator {
         $term = trim($search);
+        $role = $filters['role'] ?? null;
+        $role = $role === null || $role === '' ? null : Role::tryFrom((int) $role);
+        $verification = $filters['verification'] ?? null;
+        $timezone = $filters['timezone'] ?? 'UTC';
+        $from = $filters['joinedFrom'] ?? null;
+        $to = $filters['joinedTo'] ?? null;
 
         return $organization->members()
             ->with('user')
             ->when($term !== '', fn (Builder $query): Builder => $query->membershipSearch($term))
+            ->when($role !== null, fn (Builder $query): Builder => $query->where('organization_relationships.role', $role->value))
+            ->when($verification === 'verified', fn (Builder $query): Builder => $query->whereHas('user', fn (Builder $user): Builder => $user->whereNotNull('email_verified_at')))
+            ->when($verification === 'pending', fn (Builder $query): Builder => $query->whereHas('user', fn (Builder $user): Builder => $user->whereNull('email_verified_at')))
+            ->when($verification === 'none', fn (Builder $query): Builder => $query->whereDoesntHave('user'))
+            ->when($from !== null && $from !== '', fn (Builder $query): Builder => $query->whereRaw(
+                "COALESCE(organization_relationships.start_date, ((people.created_at AT TIME ZONE 'UTC') AT TIME ZONE ?)::date) >= ?",
+                [$timezone, $from],
+            ))
+            ->when($to !== null && $to !== '', fn (Builder $query): Builder => $query->whereRaw(
+                "COALESCE(organization_relationships.start_date, ((people.created_at AT TIME ZONE 'UTC') AT TIME ZONE ?)::date) <= ?",
+                [$timezone, $to],
+            ))
             ->membershipOrder($sortDirection)
             ->paginate($perPage);
     }

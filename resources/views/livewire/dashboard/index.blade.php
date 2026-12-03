@@ -103,9 +103,7 @@
                             </flux:text>
                         </div>
 
-                        <flux:badge size="sm" color="amber">
-                            {{ $contact->finish_date?->format('Y-m-d') ?? '—' }}
-                        </flux:badge>
+                        <flux:badge size="sm" color="amber"><x-local-time :date="$contact->finish_date" :timezone="false" /></flux:badge>
                     </div>
                 @empty
                     <flux:text>{{ __('Nothing here yet.') }}</flux:text>
@@ -138,7 +136,7 @@
                         </div>
 
                         <flux:text class="text-xs whitespace-nowrap">
-                            {{ $member->pivot->start_date?->format('Y-m-d') ?? '—' }}
+                            <x-local-time :date="$member->pivot->start_date" :timezone="false" />
                         </flux:text>
                     </div>
                 @empty

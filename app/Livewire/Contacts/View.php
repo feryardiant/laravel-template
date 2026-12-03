@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
@@ -54,7 +55,55 @@ class View extends Component
             'isOrganization' => $this->contact->is_organization,
             'contactPerson' => $contactPerson,
             'showGender' => Feature::ContactGender->enabled($this->currentOrganization()),
+            'canManage' => Gate::allows('updateContact', [$stakeholder, $organization]),
+            'canDelete' => ! $stakeholder->trashed()
+                && Gate::allows('deleteContact', [$stakeholder, $organization]),
         ])->title(__('Contact details'));
+    }
+
+    /**
+     * Open the delete confirmation for this contact.
+     */
+    public function confirmDelete(): void
+    {
+        $organization = $this->requireOrganization();
+
+        Gate::authorize('deleteContact', [$this->contact->stakeholder, $organization]);
+
+        $this->dispatch('delete-contact', contactId: (int) $this->contact->getKey());
+    }
+
+    /**
+     * Open the edit form for this contact.
+     */
+    public function openEdit(): void
+    {
+        $organization = $this->requireOrganization();
+
+        Gate::authorize('updateContact', [$this->contact->stakeholder, $organization]);
+
+        $this->dispatch('edit-contact', contactId: (int) $this->contact->getKey());
+    }
+
+    /**
+     * Reload the contact after an edit.
+     */
+    #[On('contact-updated')]
+    public function refreshContact(): void
+    {
+        $this->contact = app(ContactRepository::class)->findById(
+            $this->requireOrganization(),
+            (int) $this->contact->getKey(),
+        );
+    }
+
+    /**
+     * Leave the deleted contact's tombstone for the list.
+     */
+    #[On('contact-deleted')]
+    public function redirectAfterDelete(): void
+    {
+        $this->redirectRoute('contacts.index', navigate: true);
     }
 
     /**

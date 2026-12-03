@@ -32,30 +32,32 @@
         </x-ui.file-upload>
     @endif
 
-    @if ($contactId === null)
-        <x-ui.autocomplete
-            wire:model.live="name"
-            value-model="selectedEntity"
-            :label="__('Name')"
-            :placeholder="__('Search or enter a new contact...')"
-            icon="magnifying-glass"
-            :search-url="route('contacts.lookup')"
-            :min-length="2"
-            :debounce="300"
-            clearable
-            required
-            autofocus
-        />
-    @else
-        <flux:input
-            wire:model="name"
-            type="text"
-            :label="__('Name')"
-            :disabled="$this->sharedFieldsLocked"
-            required
-            autocomplete="off"
-        />
-    @endif
+    <div wire:key="contact-name-field-{{ $contactId ?? 'new' }}">
+        @if ($contactId === null)
+            <x-ui.autocomplete
+                wire:model.live="name"
+                value-model="selectedEntity"
+                :label="__('Name')"
+                :placeholder="__('Search or enter a new contact...')"
+                icon="magnifying-glass"
+                :search-url="route('contacts.lookup')"
+                :min-length="2"
+                :debounce="300"
+                clearable
+                required
+                autofocus
+            />
+        @else
+            <flux:input
+                wire:model="name"
+                type="text"
+                :label="__('Name')"
+                :disabled="$this->sharedFieldsLocked"
+                required
+                autocomplete="off"
+            />
+        @endif
+    </div>
 
     <flux:input wire:model="code" type="text" :label="__('Code')" autocomplete="off" />
 

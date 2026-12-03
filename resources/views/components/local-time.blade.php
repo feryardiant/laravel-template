@@ -1,5 +1,13 @@
-@props(['date' => null, 'format' => 'd M Y'])
+@props([
+    'date' => null,
+    'format' => 'd M Y',
+    'default' => '-',
+    'timezone' => true,
+])
 
-@php($timezone = auth()->user()?->timezone ?? 'UTC')
+@php
+    $timezone = $timezone ? auth()->user()?->timezone ?? 'UTC' : null;
+    $date = $timezone !== null ? $date?->timezone($timezone) : $date;
+@endphp
 
-{{ $date?->timezone($timezone)?->translatedFormat($format) ?? '—' }}
+{{ $date?->translatedFormat($format) ?? $default }}

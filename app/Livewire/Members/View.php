@@ -63,7 +63,9 @@ class View extends Component
             'organization' => $organization,
             'role' => $role,
             'joinedAt' => $joinedAt,
+            'joinedDateOnly' => ($member->pivot->start_date ?? null) !== null,
             'canManage' => $canManage,
+            'canRemove' => Gate::allows('removeMember', [$member, $organization]),
         ])->title(__('Member profile'));
     }
 
@@ -109,5 +111,26 @@ class View extends Component
     public function confirmDemote(): void
     {
         $this->dispatch('open-role-modal', personId: $this->person->getKey(), role: Role::Member->value);
+    }
+
+    /**
+     * Open the confirmation to remove this member.
+     */
+    public function confirmDelete(): void
+    {
+        $organization = $this->requireOrganization();
+
+        Gate::authorize('removeMember', [$this->person, $organization]);
+
+        $this->dispatch('remove-member', personId: (int) $this->person->getKey());
+    }
+
+    /**
+     * Leave the removed member's profile for the list.
+     */
+    #[On('member-removed')]
+    public function redirectAfterRemoval(): void
+    {
+        $this->redirectRoute('members.index', navigate: true);
     }
 }

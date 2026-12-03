@@ -211,7 +211,7 @@ test('the contact view renders its history', function () {
     get(route('contacts.view', $person->uuid))
         ->assertOk()
         ->assertSee(__('History'))
-        ->assertSee('2026-01-01')
+        ->assertSee('01 Jan 2026')
         ->assertSee(__('Present'));
 });
 

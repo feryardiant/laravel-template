@@ -1,13 +1,15 @@
 @props(['user'])
 
-@php($verifiedAt = $user->email_verified_at?->timezone(auth()->user()?->timezone ?? 'UTC')?->translatedFormat('d M Y'))
+<flux:tooltip>
+    <x-slot:content>
+        <x-local-time :date="$user->email_verified_at" default="—" />
+    </x-slot:content>
 
-<flux:tooltip :content="$verifiedAt ?? '—'">
     <flux:badge
         size="sm"
-        :color="$verifiedAt ? 'lime' : 'zinc'"
-        :class="$verifiedAt ? 'dark:text-lime-100!' : ''"
+        :color="$user->email_verified_at ? 'lime' : 'zinc'"
+        :class="$user->email_verified_at ? 'dark:text-lime-100!' : ''"
     >
-        {{ $verifiedAt ? __('Verified') : __('Waiting') }}
+        {{ $user->email_verified_at ? __('Verified') : __('Waiting') }}
     </flux:badge>
 </flux:tooltip>

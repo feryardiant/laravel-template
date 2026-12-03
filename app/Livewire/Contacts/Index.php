@@ -6,9 +6,11 @@ namespace App\Livewire\Contacts;
 
 use App\Livewire\Concerns\HasCurrentOrganization;
 use App\Models\OrganizationRelationship;
+use App\Models\User;
 use App\Repositories\ContactRepository;
 use Illuminate\Contracts\View\View;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -35,7 +37,23 @@ class Index extends Component
 
     public bool $someSelected = false;
 
+    /**
+     * @var 'asc'|'desc'
+     */
+    public string $sortDirection = 'desc';
+
     public string $search = '';
+
+    public ?string $type = null;
+
+    public ?string $status = null;
+
+    public ?string $kind = null;
+
+    /**
+     * @var array{start: string|null, end: string|null}
+     */
+    public array $registeredRange = ['start' => null, 'end' => null];
 
     public function render(): View
     {
@@ -93,7 +111,14 @@ class Index extends Component
             return new LengthAwarePaginator([], 0, 10);
         }
 
-        return app(ContactRepository::class)->get($organization, $this->search);
+        return app(ContactRepository::class)->get($organization, $this->search, $this->sortDirection, [
+            'type' => $this->type,
+            'status' => $this->status,
+            'kind' => $this->kind,
+            'registeredFrom' => $this->registeredRange['start'],
+            'registeredTo' => $this->registeredRange['end'],
+            'timezone' => $this->timezone(),
+        ]);
     }
 
     /**
@@ -142,6 +167,15 @@ class Index extends Component
     }
 
     /**
+     * Toggle the registration-date sort direction.
+     */
+    public function sortByRegisteredAt(): void
+    {
+        $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
+        $this->resetPage();
+    }
+
+    /**
      * Refresh the list after a contact is deleted.
      */
     #[On('contact-deleted')]
@@ -157,6 +191,20 @@ class Index extends Component
     public function updatedPage(): void
     {
         $this->clearSelection();
+    }
+
+    /**
+     * Reset paging and selection after a filter changes.
+     */
+    public function updated(string $property): void
+    {
+        if (! \in_array($property, ['type', 'status', 'kind', 'registeredRange'], true)) {
+            return;
+        }
+
+        $this->resetPage();
+        $this->clearSelection();
+        $this->selectionKey++;
     }
 
     /**
@@ -204,6 +252,17 @@ class Index extends Component
         }
 
         return $this->contacts->pluck('id')->map(fn (mixed $id): int => (int) $id)->all();
+    }
+
+    /**
+     * The signed-in user's timezone, falling back to UTC.
+     */
+    private function timezone(): string
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        return $user->timezone;
     }
 
     /**

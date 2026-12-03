@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
+use App\Enums\OrganizationRelationshipType;
 use App\Models\Builders\OrganizationRelationshipBuilder;
 use App\Models\Organization;
 use App\Models\OrganizationRelationship;
 use App\Models\Person;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -22,11 +24,31 @@ final class ContactRepository
     /**
      * Paginate the tenant's external contacts.
      *
+     * @param  array{type?: string|null, status?: string|null, kind?: string|null, registeredFrom?: string|null, registeredTo?: string|null, timezone?: string|null}  $filters
      * @return LengthAwarePaginator<int, OrganizationRelationship>
      */
-    public function get(Organization $tenant, string $search = '', int $perPage = 10): LengthAwarePaginator
-    {
+    public function get(
+        Organization $tenant,
+        string $search = '',
+        string $sortDirection = 'desc',
+        array $filters = [],
+        int $perPage = 10,
+    ): LengthAwarePaginator {
         $term = trim($search);
+        $direction = $sortDirection === 'asc' ? 'asc' : 'desc';
+        $type = $filters['type'] ?? null;
+        $type = OrganizationRelationshipType::tryFrom($type ?? '')?->isExternal() === true ? $type : null;
+        $status = $filters['status'] ?? null;
+        $kind = $filters['kind'] ?? null;
+        $timezone = $filters['timezone'] ?? 'UTC';
+        $from = $filters['registeredFrom'] ?? null;
+        $from = $from === null || $from === ''
+            ? null
+            : CarbonImmutable::parse($from, $timezone)->startOfDay()->utc()->toDateTimeString();
+        $to = $filters['registeredTo'] ?? null;
+        $to = $to === null || $to === ''
+            ? null
+            : CarbonImmutable::parse($to, $timezone)->endOfDay()->utc()->toDateTimeString();
 
         return OrganizationRelationship::query()
             ->forOrganization($tenant)
@@ -49,8 +71,16 @@ final class ContactRepository
                         Person::withTrashed()->select('id')->whereLike('name', "%{$term}%"),
                     );
             }))
-            ->orderByRaw('COALESCE(people.created_at, organizations.created_at) desc')
-            ->orderByDesc('organization_relationships.id')
+            ->when($type !== null, fn (Builder $query): Builder => $query->where('organization_relationships.type', $type))
+            ->when($status === 'active', fn (Builder $query): Builder => $query->started()->notExpired())
+            ->when($status === 'scheduled', fn (Builder $query): Builder => $query->whereDate('organization_relationships.start_date', '>', today()))
+            ->when($status === 'expired', fn (Builder $query): Builder => $query->expired())
+            ->when($kind === 'organization', fn (Builder $query): Builder => $query->where('organization_relationships.stakeholder_type', (new Organization)->getMorphClass()))
+            ->when($kind === 'individual', fn (Builder $query): Builder => $query->where('organization_relationships.stakeholder_type', (new Person)->getMorphClass()))
+            ->when($from !== null, fn (Builder $query): Builder => $query->whereRaw('COALESCE(people.created_at, organizations.created_at) >= ?', [$from]))
+            ->when($to !== null, fn (Builder $query): Builder => $query->whereRaw('COALESCE(people.created_at, organizations.created_at) <= ?', [$to]))
+            ->orderByRaw("COALESCE(people.created_at, organizations.created_at) {$direction}")
+            ->orderBy('organization_relationships.id', $direction)
             ->withStakeholderAndPrimaryContact()
             ->paginate($perPage);
     }

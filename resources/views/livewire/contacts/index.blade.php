@@ -72,21 +72,67 @@
             </flux:card.body>
         </flux:card>
     @else
-        <div class="flex justify-end">
+        <x-ui.toolbar>
+            <x-slot:filters>
+                <x-ui.select
+                    wire:model.live="type"
+                    :placeholder="__('Type')"
+                    :aria-label="__('Filter by type')"
+                    clearable
+                    class="w-full @2xl/page:w-28 @3xl/page:w-32 @4xl/page:w-36 @5xl/page:w-40"
+                >
+                    @foreach (\App\Enums\OrganizationRelationshipType::externals() as $typeOption)
+                        <x-ui.select.option :value="$typeOption->value">{{ $typeOption->label() }}</x-ui.select.option>
+                    @endforeach
+                </x-ui.select>
+
+                <x-ui.select
+                    wire:model.live="status"
+                    :placeholder="__('Status')"
+                    :aria-label="__('Filter by status')"
+                    clearable
+                    class="w-full @2xl/page:w-28 @3xl/page:w-32 @4xl/page:w-36 @5xl/page:w-40"
+                >
+                    <x-ui.select.option value="active">{{ __('Active') }}</x-ui.select.option>
+                    <x-ui.select.option value="scheduled">{{ __('Scheduled') }}</x-ui.select.option>
+                    <x-ui.select.option value="expired">{{ __('Expired') }}</x-ui.select.option>
+                </x-ui.select>
+
+                <x-ui.select
+                    wire:model.live="kind"
+                    :placeholder="__('Kind')"
+                    :aria-label="__('Filter by kind')"
+                    clearable
+                    class="w-full @2xl/page:w-28 @3xl/page:w-32 @4xl/page:w-36 @5xl/page:w-40"
+                >
+                    <x-ui.select.option value="organization">{{ __('Organization') }}</x-ui.select.option>
+                    <x-ui.select.option value="individual">{{ __('Individual') }}</x-ui.select.option>
+                </x-ui.select>
+
+                <x-ui.date-picker
+                    wire:model.live="registeredRange"
+                    mode="range"
+                    :placeholder="__('Registered between')"
+                    :aria-label="__('Registered between')"
+                    clearable
+                    class="w-full @2xl/page:w-36 @3xl/page:w-40 @4xl/page:w-48 @5xl/page:w-52"
+                />
+            </x-slot:filters>
+
             <flux:input
                 type="search"
                 wire:model.live.debounce.300ms="search"
                 icon="magnifying-glass"
                 :placeholder="__('Search contacts...')"
                 :aria-label="__('Search contacts')"
-                class="sm:max-w-xs"
+                class="min-w-0 flex-1 max-w-xs md:ml-auto md:shrink-0 md:grow @2xl/page:basis-44 @3xl/page:basis-48 @4xl/page:basis-60 @5xl/page:basis-64"
             />
-        </div>
+        </x-ui.toolbar>
 
         @php($selectedIds = array_map('intval', $selected))
 
         <flux:checkbox.group
-            wire:key="contacts-{{ $contacts->currentPage() }}-{{ $search }}-{{ $selectionKey }}"
+            wire:key="contacts-{{ $contacts->currentPage() }}-{{ $sortDirection }}-{{ $search }}-{{ $selectionKey }}"
             wire:model.live="selected"
         >
             <flux:table :paginate="$contacts">
@@ -119,7 +165,17 @@
                     </flux:table.column>
                     <flux:table.column class="w-2/12">{{ __('Code') }}</flux:table.column>
                     <flux:table.column class="w-2/12">{{ __('Contact person') }}</flux:table.column>
-                    <flux:table.column align="end" class="w-2/12">{{ __('Registered at') }}</flux:table.column>
+                    <flux:table.column
+                        align="end"
+                        class="w-2/12"
+                        sortable
+                        sorted
+                        :direction="$sortDirection"
+                        :aria-sort="$sortDirection === 'asc' ? 'ascending' : 'descending'"
+                        wire:click="sortByRegisteredAt"
+                    >
+                        {{ __('Registered at') }}
+                    </flux:table.column>
                     <flux:table.column align="center" class="w-1/12">{{ __('Actions') }}</flux:table.column>
                 </flux:table.columns>
 
@@ -129,14 +185,11 @@
                         @php($stakeholder = $contact->stakeholder)
                         @php($isOrganization = $contact->is_organization)
                         @php($isTrashed = $stakeholder->trashed())
-                        @php($rowClick = $canManage && ! $isTrashed
-                            ? "if (! window.getSelection()?.toString() && ! \$event.target.closest('a, button, input, ui-checkbox, ui-dropdown')) \$wire.dispatch('edit-contact', { contactId: {$contact->id} })"
-                            : "if (! window.getSelection()?.toString() && ! \$event.target.closest('a, button, input, ui-checkbox, ui-dropdown')) window.Livewire.navigate('".route('contacts.view', ['stakeholder' => $stakeholder])."')")
 
                         <flux:table.row
                             :key="$contact->id"
                             class="group/row cursor-pointer hover:bg-zinc-100/60 dark:hover:bg-zinc-700/30"
-                            x-on:click="{{ $rowClick }}"
+                            x-on:click="if (! window.getSelection()?.toString() && ! $event.target.closest('a, button, input, ui-checkbox, ui-dropdown')) window.Livewire.navigate('{{ route('contacts.view', ['stakeholder' => $stakeholder]) }}')"
                         >
                             <flux:table.cell class="w-5/12">
                                 <span class="relative inline-flex items-center gap-2">
@@ -254,6 +307,14 @@
                             </flux:table.cell>
                         </flux:table.row>
                     @endforeach
+
+                    @if ($contacts->isEmpty())
+                        <flux:table.row>
+                            <flux:table.cell colspan="5" align="center" class="py-10">
+                                {{ __('No contacts match your filters.') }}
+                            </flux:table.cell>
+                        </flux:table.row>
+                    @endif
                 </flux:table.rows>
             </flux:table>
         </flux:checkbox.group>
