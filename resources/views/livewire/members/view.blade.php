@@ -27,45 +27,43 @@
 
     <x-slot:actions>
         @if ($canManage)
-            <div class="hidden items-center gap-2 sm:flex">
-                @if ($role?->isMember())
-                    <flux:button icon="arrow-up-circle" wire:click="confirmPromote">
-                        {{ __('Promote admin') }}
-                    </flux:button>
-                @elseif ($role?->isAdmin())
-                    <flux:button icon="arrow-down-circle" wire:click="confirmDemote">
-                        {{ __('Demote admin') }}
-                    </flux:button>
-                @endif
-
+            <div class="flex items-center gap-2">
                 <flux:button variant="primary" icon="pencil-square" wire:click="openEdit">
                     {{ __('Edit member') }}
                 </flux:button>
+
+                @if ($role?->isMember() || $role?->isAdmin() || $canRemove)
+                    <flux:dropdown align="end">
+                        <flux:button
+                            icon="ellipsis-horizontal"
+                            square
+                            :aria-label="__('Actions for :name', ['name' => $person->name])"
+                        />
+
+                        <flux:menu>
+                            @if ($role?->isMember())
+                                <flux:menu.item icon="arrow-up-circle" wire:click="confirmPromote">
+                                    {{ __('Promote admin') }}
+                                </flux:menu.item>
+                            @elseif ($role?->isAdmin())
+                                <flux:menu.item icon="arrow-down-circle" wire:click="confirmDemote">
+                                    {{ __('Demote admin') }}
+                                </flux:menu.item>
+                            @endif
+
+                            @if (($role?->isMember() || $role?->isAdmin()) && $canRemove)
+                                <flux:menu.separator />
+                            @endif
+
+                            @if ($canRemove)
+                                <flux:menu.item variant="danger" icon="trash" wire:click="confirmDelete">
+                                    {{ __('Remove member') }}
+                                </flux:menu.item>
+                            @endif
+                        </flux:menu>
+                    </flux:dropdown>
+                @endif
             </div>
-
-            <flux:dropdown align="end" class="sm:hidden">
-                <flux:button
-                    icon="ellipsis-horizontal"
-                    square
-                    :aria-label="__('Actions for :name', ['name' => $person->name])"
-                />
-
-                <flux:menu>
-                    @if ($role?->isMember())
-                        <flux:menu.item icon="arrow-up-circle" wire:click="confirmPromote">
-                            {{ __('Promote admin') }}
-                        </flux:menu.item>
-                    @elseif ($role?->isAdmin())
-                        <flux:menu.item icon="arrow-down-circle" wire:click="confirmDemote">
-                            {{ __('Demote admin') }}
-                        </flux:menu.item>
-                    @endif
-
-                    <flux:menu.item icon="pencil-square" wire:click="openEdit">
-                        {{ __('Edit member') }}
-                    </flux:menu.item>
-                </flux:menu>
-            </flux:dropdown>
         @endif
     </x-slot:actions>
 
@@ -129,5 +127,9 @@
     @if ($canManage)
         <livewire:members.partials.role-modal />
         <livewire:members.form :person="$person" />
+    @endif
+
+    @if ($canRemove)
+        <livewire:members.partials.remove-member-modal />
     @endif
 </x-page>

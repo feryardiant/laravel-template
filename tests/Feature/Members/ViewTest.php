@@ -8,6 +8,9 @@ use App\Enums\ContactDetailType;
 use App\Enums\Feature;
 use App\Enums\Gender;
 use App\Enums\Role;
+use App\Livewire\Members\Form;
+use App\Livewire\Members\Partials\RemoveMemberModal;
+use App\Livewire\Members\Partials\RoleModal;
 use App\Livewire\Members\View as MemberView;
 use App\Models\Organization;
 use App\Models\User;
@@ -51,6 +54,50 @@ test('the member detail page shows the membership role', function () {
         ->assertOk()
         ->assertSee('Detail Member')
         ->assertSee(__('Admin'));
+});
+
+test('a manager can edit, change the role, and remove a member from the view', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Owner);
+
+    $member = User::factory()->asMemberOf($organization, Role::Member)->create();
+
+    Livewire::test(MemberView::class, ['person' => $member->person])
+        ->assertSee(__('Edit member'))
+        ->assertSee(__('Promote admin'))
+        ->assertSee(__('Remove member'))
+        ->assertSeeLivewire(Form::class)
+        ->assertSeeLivewire(RoleModal::class)
+        ->assertSeeLivewire(RemoveMemberModal::class)
+        ->call('openEdit')
+        ->assertDispatched('edit-member', personId: $member->person->getKey())
+        ->call('confirmPromote')
+        ->assertDispatched('open-role-modal', personId: $member->person->getKey(), role: Role::Admin->value)
+        ->call('confirmDelete')
+        ->assertDispatched('remove-member', personId: $member->person->getKey());
+});
+
+test('the member view hides actions on your own profile', function () {
+    $organization = Organization::factory()->create();
+
+    $actor = actingAsMember($organization, Role::Owner);
+
+    Livewire::test(MemberView::class, ['person' => $actor->person])
+        ->assertDontSee(__('Edit member'))
+        ->assertDontSeeLivewire(Form::class);
+});
+
+test('the member view redirects after the member is removed', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Owner);
+
+    $member = User::factory()->asMemberOf($organization)->create();
+
+    Livewire::test(MemberView::class, ['person' => $member->person])
+        ->dispatch('member-removed')
+        ->assertRedirect(route('members.index'));
 });
 
 test('the member view shows gender when the workspace enables it', function () {

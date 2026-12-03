@@ -9,6 +9,8 @@ use App\Enums\Feature;
 use App\Enums\Gender;
 use App\Enums\OrganizationRelationshipType;
 use App\Enums\Role;
+use App\Livewire\Contacts\Form;
+use App\Livewire\Contacts\Partials\DeleteContactModal;
 use App\Livewire\Contacts\View as ContactView;
 use App\Models\Organization;
 use App\Models\OrganizationRelationship;
@@ -50,6 +52,90 @@ test('the contact view page renders the contact information', function () {
         ->assertSee(OrganizationRelationshipType::Supplier->label())
         ->assertSee('View Contact Person')
         ->assertSee('Contact summary');
+});
+
+test('a manager can open the edit form from the contact view', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Admin);
+
+    $contact = contactOrganization($organization, ['name' => 'Editable Contact']);
+
+    Livewire::test(ContactView::class, ['stakeholder' => $contact->uuid])
+        ->assertSee(__('Edit contact'))
+        ->assertSeeLivewire(Form::class)
+        ->call('openEdit')
+        ->assertDispatched('edit-contact', contactId: contactRelationshipId($organization, $contact));
+});
+
+test('a plain member cannot see the contact edit action', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Member);
+
+    $contact = contactOrganization($organization, ['name' => 'Read Only Contact']);
+
+    Livewire::test(ContactView::class, ['stakeholder' => $contact->uuid])
+        ->assertDontSee(__('Edit contact'))
+        ->assertDontSee(__('Delete contact'))
+        ->assertDontSeeLivewire(Form::class)
+        ->assertDontSeeLivewire(DeleteContactModal::class);
+});
+
+test('a manager can open the delete confirmation from the contact view', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Admin);
+
+    $contact = contactOrganization($organization, ['name' => 'Removable Contact']);
+
+    Livewire::test(ContactView::class, ['stakeholder' => $contact->uuid])
+        ->assertSee(__('Delete contact'))
+        ->assertSeeLivewire(DeleteContactModal::class)
+        ->call('confirmDelete')
+        ->assertDispatched('delete-contact', contactId: contactRelationshipId($organization, $contact));
+});
+
+test('the contact view redirects after the contact is deleted', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Admin);
+
+    $contact = contactOrganization($organization, ['name' => 'Deleted From View']);
+
+    Livewire::test(ContactView::class, ['stakeholder' => $contact->uuid])
+        ->dispatch('contact-deleted')
+        ->assertRedirect(route('contacts.index'));
+});
+
+test('a deleted contact cannot be edited', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Owner);
+
+    $contact = contactOrganization($organization, ['name' => 'Deleted Contact']);
+    $contact->delete();
+
+    Livewire::test(ContactView::class, ['stakeholder' => $contact->uuid])
+        ->assertDontSee(__('Edit contact'))
+        ->assertDontSee(__('Delete contact'))
+        ->assertDontSeeLivewire(Form::class)
+        ->assertDontSeeLivewire(DeleteContactModal::class);
+});
+
+test('the contact view refreshes after an edit', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Admin);
+
+    $contact = contactOrganization($organization, ['name' => 'Original Contact']);
+
+    $component = Livewire::test(ContactView::class, ['stakeholder' => $contact->uuid]);
+
+    $contact->forceFill(['name' => 'Renamed Contact'])->saveQuietly();
+
+    $component->dispatch('contact-updated')
+        ->assertSee('Renamed Contact');
 });
 
 test('the contact view page shows an individual gender', function () {
