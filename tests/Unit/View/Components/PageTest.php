@@ -45,7 +45,7 @@ it('applies attributes from the actions slot', function () {
             <x-slot:actions class="w-full sm:w-48"><button>Add</button></x-slot:actions>
         </x-page>
     BLADE)
-        ->assertSee('min-w-0 @4xl/page:shrink-0', false)
+        ->assertSee('min-w-0 @2xl/page:shrink-0', false)
         ->assertSee('w-full sm:w-48', false)
         ->assertSee('<button>Add</button>', false);
 });
@@ -53,7 +53,7 @@ it('applies attributes from the actions slot', function () {
 it('applies header:class to the header only', function () {
     /** @var TestCase $this */
     $this->blade('<x-page heading="Home" header:class="gap-8">Body</x-page>')
-        ->assertSee('<header class="flex flex-col gap-4 @4xl/page:flex-row @4xl/page:items-start @4xl/page:justify-between gap-8">', false)
+        ->assertSee('<header class="flex flex-col gap-4 @2xl/page:flex-row @2xl/page:items-start @2xl/page:justify-between gap-8">', false)
         ->assertDontSee('header:class="gap-8"', false);
 });
 
@@ -61,6 +61,6 @@ it('uses a container query for the header layout', function () {
     /** @var TestCase $this */
     $this->blade('<x-page heading="Home">Body</x-page>')
         ->assertSee('@container/page', false)
-        ->assertSee('@4xl/page:flex-row', false)
+        ->assertSee('@2xl/page:flex-row', false)
         ->assertDontSee('sm:flex-row', false);
 });
