@@ -294,11 +294,13 @@ test('changing a filter from a later page resets pagination and the selection', 
 
     actingAsMember($organization, Role::Owner);
 
+    $people = [];
+
     foreach (range(1, 11) as $index) {
-        contactIndividual($organization, ['name' => "Contact {$index}"]);
+        $people[] = contactIndividual($organization, ['name' => "Contact {$index}"]);
     }
 
-    $contactId = $organization->organizationCounterparties()->value('organization_relationships.id');
+    $contactId = contactRelationshipId($organization, $people[0]);
 
     Livewire::test(Index::class)
         ->call('gotoPage', 2)
@@ -341,6 +343,23 @@ test('the registration date filter includes both boundary days', function () {
         ->set('registeredRange', ['start' => '2026-01-15', 'end' => '2026-01-15'])
         ->assertSee('On Day')
         ->assertDontSee('Next Day');
+});
+
+test('the registration date filter follows the user timezone', function () {
+    $organization = Organization::factory()->create();
+
+    $owner = actingAsMember($organization, Role::Owner);
+    $owner->timezone = 'Asia/Jakarta';
+    $owner->save();
+
+    $contact = contactIndividual($organization, ['name' => 'Near Midnight']);
+    $contact->forceFill(['created_at' => '2026-01-14 18:30:00'])->saveQuietly();
+
+    Livewire::test(Index::class)
+        ->set('registeredRange', ['start' => '2026-01-15', 'end' => '2026-01-15'])
+        ->assertSee('Near Midnight')
+        ->set('registeredRange', ['start' => '2026-01-14', 'end' => '2026-01-14'])
+        ->assertDontSee('Near Midnight');
 });
 
 test('the contacts search matches contact and contact person names', function () {

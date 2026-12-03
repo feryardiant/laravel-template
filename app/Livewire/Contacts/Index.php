@@ -6,9 +6,11 @@ namespace App\Livewire\Contacts;
 
 use App\Livewire\Concerns\HasCurrentOrganization;
 use App\Models\OrganizationRelationship;
+use App\Models\User;
 use App\Repositories\ContactRepository;
 use Illuminate\Contracts\View\View;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -115,6 +117,7 @@ class Index extends Component
             'kind' => $this->kind,
             'registeredFrom' => $this->registeredRange['start'],
             'registeredTo' => $this->registeredRange['end'],
+            'timezone' => $this->timezone(),
         ]);
     }
 
@@ -249,6 +252,17 @@ class Index extends Component
         }
 
         return $this->contacts->pluck('id')->map(fn (mixed $id): int => (int) $id)->all();
+    }
+
+    /**
+     * The signed-in user's timezone, falling back to UTC.
+     */
+    private function timezone(): string
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        return $user->timezone;
     }
 
     /**

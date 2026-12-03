@@ -12,7 +12,7 @@
 
     <x-slot:subheading>
         <flux:subheading class="flex flex-wrap items-center gap-2">
-            <span><x-local-time :date="$joinedAt" /></span>
+            <span><x-local-time :date="$joinedAt" :timezone="! $joinedDateOnly" /></span>
 
             @if ($person->user !== null)
                 <span>|</span>
@@ -109,7 +109,7 @@
 
                     <div>
                         <flux:text>{{ __('Joined at') }}</flux:text>
-                        <flux:heading><x-local-time :date="$joinedAt" /></flux:heading>
+                        <flux:heading><x-local-time :date="$joinedAt" :timezone="! $joinedDateOnly" /></flux:heading>
                     </div>
                 </flux:card.body>
             </flux:card>

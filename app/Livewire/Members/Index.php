@@ -9,10 +9,12 @@ use App\Enums\Feature;
 use App\Enums\Role;
 use App\Livewire\Concerns\HasCurrentOrganization;
 use App\Models\Person;
+use App\Models\User;
 use App\Repositories\MembershipRepository;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -110,6 +112,7 @@ class Index extends Component
             'verification' => $this->verification,
             'joinedFrom' => $this->joinedRange['start'],
             'joinedTo' => $this->joinedRange['end'],
+            'timezone' => $this->timezone(),
         ]);
     }
 
@@ -255,6 +258,17 @@ class Index extends Component
     {
         $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
         $this->resetPage();
+    }
+
+    /**
+     * The signed-in user's timezone, falling back to UTC.
+     */
+    private function timezone(): string
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        return $user->timezone;
     }
 
     /**

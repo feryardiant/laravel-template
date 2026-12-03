@@ -244,7 +244,7 @@
                             </flux:table.cell>
 
                             <flux:table.cell align="end" class="w-1/12 whitespace-nowrap">
-                                <x-local-time :date="$joinedAt" />
+                                <x-local-time :date="$joinedAt" :timezone="$member->pivot->start_date === null" />
                             </flux:table.cell>
 
                             <flux:table.cell align="center" class="w-1/12">

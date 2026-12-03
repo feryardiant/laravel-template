@@ -214,6 +214,38 @@ test('the join date filter includes both boundary days', function () {
         ->assertDontSee('Next Day');
 });
 
+test('the join date filter falls back to the person created date', function () {
+    $organization = Organization::factory()->create();
+
+    actingAsMember($organization, Role::Owner);
+
+    $member = User::factory()->asMemberOf($organization)->create(['name' => 'No Start Date']);
+    $organization->members()->updateExistingPivot($member->person->getKey(), ['start_date' => null]);
+    $member->person->forceFill(['created_at' => '2026-02-01 10:00:00'])->saveQuietly();
+
+    Livewire::test(Index::class)
+        ->set('joinedRange', ['start' => '2026-02-01', 'end' => '2026-02-01'])
+        ->assertSee('No Start Date');
+});
+
+test('the join date filter follows the user timezone', function () {
+    $organization = Organization::factory()->create();
+
+    $owner = actingAsMember($organization, Role::Owner);
+    $owner->timezone = 'Asia/Jakarta';
+    $owner->save();
+
+    $member = User::factory()->asMemberOf($organization)->create(['name' => 'Near Midnight']);
+    $organization->members()->updateExistingPivot($member->person->getKey(), ['start_date' => null]);
+    $member->person->forceFill(['created_at' => '2026-02-01 18:30:00'])->saveQuietly();
+
+    Livewire::test(Index::class)
+        ->set('joinedRange', ['start' => '2026-02-02', 'end' => '2026-02-02'])
+        ->assertSee('Near Midnight')
+        ->set('joinedRange', ['start' => '2026-02-01', 'end' => '2026-02-01'])
+        ->assertDontSee('Near Midnight');
+});
+
 test('the members table shows role labels and verification status', function () {
     $organization = Organization::factory()->create();
 

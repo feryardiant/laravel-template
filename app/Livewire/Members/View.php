@@ -63,6 +63,7 @@ class View extends Component
             'organization' => $organization,
             'role' => $role,
             'joinedAt' => $joinedAt,
+            'joinedDateOnly' => ($member->pivot->start_date ?? null) !== null,
             'canManage' => $canManage,
             'canRemove' => Gate::allows('removeMember', [$member, $organization]),
         ])->title(__('Member profile'));
