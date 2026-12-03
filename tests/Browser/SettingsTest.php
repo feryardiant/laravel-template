@@ -26,6 +26,28 @@ describe('accessibilities', function () {
 });
 
 describe('usabilities', function () {
+    it('lets the settings navigation scroll inside the viewport', function () {
+        $member = browserMember(Role::Member);
+
+        actingAs($member);
+
+        visit('/settings/profile')->on()->desktop()
+            ->assertScript(<<<'JS'
+                (() => {
+                    const nav = [...document.querySelectorAll('aside')].find((element) => element.className.includes('md:sticky'));
+
+                    if (!nav) {
+                        return false;
+                    }
+
+                    const style = getComputedStyle(nav);
+
+                    return style.overflowY === 'auto'
+                        && Math.abs(parseFloat(style.maxHeight) - (window.innerHeight - 48)) <= 1;
+                })()
+            JS);
+    });
+
     it('applies the saved appearance after navigation', function () {
         $member = browserMember(Role::Member);
 

@@ -20,6 +20,8 @@ it('renders the nav column, heading, actions, and body', function () {
         ->assertSee('Body')
         ->assertSee('md:sticky', false)
         ->assertSee('md:top-6', false)
+        ->assertSee('md:max-h-[calc(100dvh-3rem)]', false)
+        ->assertSee('md:overflow-y-auto', false)
         ->assertSee('max-w-none', false)
         ->assertDontSee('max-w-lg', false);
 });

@@ -18,7 +18,7 @@
 @endphp
 
 <div class="flex items-start max-md:flex-col gap-8">
-    <aside class="pb-4 w-full sm:w-1/6 md:w-3xs md:sticky md:top-6">
+    <aside class="pb-4 w-full sm:w-1/6 md:w-3xs md:sticky md:top-6 md:max-h-[calc(100dvh-3rem)] md:overflow-y-auto">
         <flux:navlist {{ $navAttributes }}>{{ $nav ?? '' }}</flux:navlist>
     </aside>
 
