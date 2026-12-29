@@ -14,7 +14,7 @@
         "test": "vp test run"
     },
     "dependencies": {
-        "@fontsource/instrument-sans": "^5.3.0",
+        "@fontsource/instrument-sans": "^6.0.0",
         "tailwindcss": "^4.3.3"
     },
     "devDependencies": {
@@ -35,7 +35,7 @@
     },
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.5",
-        "@rollup/rollup-linux-x64-gnu": "5.1.0",
+        "@rollup/rollup-linux-x64-gnu": "5.2.1",
         "@tailwindcss/oxide-linux-x64-gnu": "^4.0.1",
         "lightningcss-linux-x64-gnu": "^1.29.1"
     },
